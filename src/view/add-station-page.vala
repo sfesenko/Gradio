@@ -21,7 +21,7 @@ namespace Gradio {
         private string filter_signature = "";
         private bool was_visible = false;
 
-        public AddStationPage (Elmish.Dispatch<Message> dispatch, AppModel model) {
+        public AddStationPage (Elmish.Dispatch<Message> dispatch, AppConfig config) {
             Object (orientation: Gtk.Orientation.VERTICAL, spacing: 8);
             this.dispatch = dispatch;
             hexpand = true;
@@ -51,7 +51,7 @@ namespace Gradio {
                 { _("Relevance"), _("Clicks"), _("Votes"), _("Bitrate") });
             search_sort.tooltip_text = _("Sort search results");
             search_sort.valign = Gtk.Align.CENTER;
-            search_sort.selected = (uint) model.config.search_sort;
+            search_sort.selected = (uint) config.search_sort;
             search_sort.notify["selected"].connect (() => {
                 dispatch (new SetSearchSortModeMessage ((SearchSortMode) search_sort.selected));
             });
@@ -73,7 +73,7 @@ namespace Gradio {
             var state_entry = new Gtk.Entry () {
                 placeholder_text = _("State"),
                 hexpand = true,
-                text = model.config.search_filters.state,
+                text = config.search_filters.state,
                 tooltip_text = _("Filter by state")
             };
             state_entry.activate.connect (() => dispatch (
@@ -112,7 +112,7 @@ namespace Gradio {
             };
             add_stack.add_named (spinner, "loading");
 
-            search_list = new StationList (dispatch, StationListMode.BROWSE);
+            search_list = new StationList (dispatch, StationRowMode.BROWSE);
             var scroll = new Gtk.ScrolledWindow () {
                 child = search_list,
                 vexpand = true,
@@ -131,7 +131,7 @@ namespace Gradio {
             };
             popular_label.add_css_class ("title-4");
             discover_content.append (popular_label);
-            discover_popular_list = new StationList (dispatch, StationListMode.BROWSE);
+            discover_popular_list = new StationList (dispatch, StationRowMode.BROWSE);
             discover_content.append (discover_popular_list);
 
             var new_label = new Gtk.Label (_("New stations")) {
@@ -140,7 +140,7 @@ namespace Gradio {
             };
             new_label.add_css_class ("title-4");
             discover_content.append (new_label);
-            discover_new_list = new StationList (dispatch, StationListMode.BROWSE);
+            discover_new_list = new StationList (dispatch, StationRowMode.BROWSE);
             discover_content.append (discover_new_list);
 
             discover_empty_label = new Gtk.Label (_("No stations found.")) {
@@ -183,7 +183,6 @@ namespace Gradio {
             add_stack.add_named (search_error_label, "error");
 
             append (add_stack);
-            sync_filter_pickers (model);
         }
 
         public void update (AppModel model) {

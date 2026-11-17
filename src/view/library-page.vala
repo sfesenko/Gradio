@@ -44,7 +44,7 @@ namespace Gradio {
             empty.append (empty_add);
             stack.add_named (empty, "empty");
 
-            list = new StationList (dispatch, StationListMode.LIBRARY);
+            list = new StationList (dispatch, StationRowMode.LIBRARY);
             var scroll = new Gtk.ScrolledWindow () {
                 child = list,
                 vexpand = true,

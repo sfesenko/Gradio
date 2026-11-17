@@ -253,7 +253,7 @@ public class Gradio.MainView : Gtk.ApplicationWindow {
         library_page = new Gradio.LibraryPage (dispatch);
         library_page.edit_requested.connect ((station) => open_station_editor (station));
         stack.add_named (library_page, "library");
-        add_page = new Gradio.AddStationPage (dispatch, model);
+        add_page = new Gradio.AddStationPage (dispatch, model.config);
         stack.add_named (add_page, "add");
 
         player_bar = new Gradio.PlayerBar (dispatch);
@@ -343,8 +343,7 @@ public class Gradio.MainView : Gtk.ApplicationWindow {
 
     private void open_add_view () {
         dispatch (new SetViewMessage (ViewMode.ADD_STATION));
-        if (add_page != null)
-            add_page.focus_search ();
+        add_page.focus_search ();
     }
 
     private void open_preferences () {

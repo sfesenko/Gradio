@@ -85,7 +85,7 @@ namespace Gradio {
             if (mode == StationRowMode.LIBRARY) {
                 row.append (build_actions ());
             } else {
-                add_button = new Gtk.Button.with_label (already_added ? _("Added") : _("Add")) {
+                add_button = new Gtk.Button.with_label (_("Add")) {
                     valign = Gtk.Align.CENTER
                 };
                 add_button.sensitive = false;

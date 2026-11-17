@@ -107,13 +107,15 @@ namespace Gradio {
         public void update (AppModel model) {
             device_count = model.cast_devices.length;
             cast_status = model.cast_status;
-            var selected_id = model.cast_device_id;
-            // Rebuild rows only when the device list changed.
-            var signature = "%u:%s".printf (device_count, selected_id ?? "");
-            if (signature != device_signature) {
-                device_signature = signature;
-                while (device_list.get_first_child () != null)
-                    device_list.remove (device_list.get_first_child ());
+            // Rebuild rows only when the set of devices changed.
+            var signature = new GLib.StringBuilder ();
+            signature.append_printf ("%u\x1f", device_count);
+            foreach (var device in model.cast_devices)
+                signature.append_printf ("%s\x1f", device.id);
+            string next = signature.str;
+            if (next != device_signature) {
+                device_signature = next;
+                device_list.remove_all ();
                 foreach (var device in model.cast_devices) {
                     var row = new Gtk.ListBoxRow () { selectable = true };
                     row.set_data ("device", device);

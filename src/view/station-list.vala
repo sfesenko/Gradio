@@ -2,21 +2,16 @@
 
 namespace Gradio {
 
-    public enum StationListMode {
-        LIBRARY,
-        BROWSE
-    }
-
     // Renders a station array into rows. Owns the row signature and, in
     // library mode, drag-and-drop reordering, so callers only pass data in.
     public class StationList : Gtk.Box {
         private Gtk.ListBox list;
         private unowned Elmish.Dispatch<Message> dispatch;
-        private StationListMode mode;
+        private StationRowMode mode;
         private string signature = "";
         private bool reorderable = false;
 
-        public StationList (Elmish.Dispatch<Message> dispatch, StationListMode mode) {
+        public StationList (Elmish.Dispatch<Message> dispatch, StationRowMode mode) {
             Object (orientation: Gtk.Orientation.VERTICAL, spacing: 0);
             this.dispatch = dispatch;
             this.mode = mode;
@@ -31,7 +26,7 @@ namespace Gradio {
         public void update (GLib.GenericArray<RadioStation> stations, AppModel model) {
             bool show_technical_info = model.config.show_technical_info;
             int icon_size = model.config.icon_size;
-            reorderable = mode == StationListMode.LIBRARY &&
+            reorderable = mode == StationRowMode.LIBRARY &&
                 model.config.library_sort == LibrarySortMode.CUSTOM;
 
             // Include reorderability so toggling custom sort (which may leave the
@@ -43,12 +38,10 @@ namespace Gradio {
                 list.remove_all ();
                 for (uint i = 0; i < stations.length; i++) {
                     var station = stations.get (i);
-                    var row = new StationRow (station,
-                        mode == StationListMode.LIBRARY
-                            ? StationRowMode.LIBRARY : StationRowMode.BROWSE,
+                    var row = new StationRow (station, mode,
                         show_technical_info, icon_size, dispatch);
                     list.append (row);
-                    if (mode == StationListMode.LIBRARY)
+                    if (reorderable)
                         attach_drag (row);
                 }
             }
@@ -60,7 +53,7 @@ namespace Gradio {
                     continue;
                 row.set_drag_enabled (reorderable);
                 row.set_favicon (model.favicon_for (station));
-                if (mode == StationListMode.LIBRARY) {
+                if (mode == StationRowMode.LIBRARY) {
                     bool is_current = model.current_station != null &&
                         model.current_station.id == station.id;
                     row.set_state (is_current, model.playing, false,
