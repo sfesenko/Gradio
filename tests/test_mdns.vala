@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Gradio;
+using Cast;
 
 void put_u16 (uint8[] buf, ref int n, int value) {
     buf[n++] = (uint8) (value >> 8);

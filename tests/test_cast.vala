@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Gradio;
+using Cast;
 
 void test_content_type_default () {
     assert (CastService.content_type_for ("https://example.test/stream") == "audio/mpeg");

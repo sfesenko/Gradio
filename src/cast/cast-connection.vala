@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-namespace Gradio {
+namespace Cast {
     [CCode (lower_case_c_prefix = "cast_")]
     private struct CastMessage {
         public int protocol_version;

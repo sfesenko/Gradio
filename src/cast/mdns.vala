@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-namespace Gradio {
+namespace Cast {
     public class Mdns {
         public static string? read_name (uint8[] data, int offset) {
             if (offset < 0 || offset >= data.length)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Gradio;
+using Cast;
 
 // Receivers quantise the volume (commonly 0.05), so a duplicate report is only
 // an exact repeat. Anything smaller than a step must still count as a change:

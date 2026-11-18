@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Soup;
+using Cast;
 
 uint8[] make_metadata (string title) {
     string raw = "StreamTitle='%s';".printf (title);
@@ -38,33 +39,33 @@ uint8[] make_stream_body (string title) {
 }
 
 void test_parse_title () {
-    assert (Gradio.CastMetadataPoller.parse_stream_title (
+    assert (CastMetadataPoller.parse_stream_title (
         make_metadata ("Artist - Song")) == "Artist - Song");
 }
 
 void test_parse_title_with_apostrophe () {
-    assert (Gradio.CastMetadataPoller.parse_stream_title (
+    assert (CastMetadataPoller.parse_stream_title (
         make_metadata ("Guns N' Roses - November Rain")) ==
         "Guns N' Roses - November Rain");
 }
 
 void test_parse_utf8_title () {
-    assert (Gradio.CastMetadataPoller.parse_stream_title (
+    assert (CastMetadataPoller.parse_stream_title (
         make_metadata ("Кино - Звезда")) == "Кино - Звезда");
 }
 
 void test_parse_empty_title () {
-    assert (Gradio.CastMetadataPoller.parse_stream_title (
+    assert (CastMetadataPoller.parse_stream_title (
         make_metadata ("")) == "");
 }
 
 void test_parse_missing_marker () {
     var payload = new uint8[16];
-    assert (Gradio.CastMetadataPoller.parse_stream_title (payload) == "");
+    assert (CastMetadataPoller.parse_stream_title (payload) == "");
 }
 
 void test_parse_latin1_title () {
-    assert (Gradio.CastMetadataPoller.parse_stream_title (
+    assert (CastMetadataPoller.parse_stream_title (
         make_latin1_metadata ()) == "Café");
 }
 
@@ -101,7 +102,7 @@ void test_poller_emits_titles () {
     }
     assert (fixture != null);
 
-    var poller = new Gradio.CastMetadataPoller ();
+    var poller = new CastMetadataPoller ();
     poller.interval_seconds = 1;
     var titles = new GLib.GenericArray<string> ();
     var loop = new GLib.MainLoop ();

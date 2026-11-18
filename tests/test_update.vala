@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Sergii Fesenko
 
 using Gradio;
+using Cast;
 
 class RecordingCommands : Gradio.Commands {
     public int search_calls = 0;
@@ -2363,8 +2364,8 @@ class CastRecordingCommands : Gradio.Commands {
     }
 }
 
-private Gradio.CastDevice make_cast_device (string id, string name) {
-    return new Gradio.CastDevice (id, name, "127.0.0.1", 8009, "Google Home");
+private CastDevice make_cast_device (string id, string name) {
+    return new CastDevice (id, name, "127.0.0.1", 8009, "Google Home");
 }
 
 void test_cast_discover_starts_command () {

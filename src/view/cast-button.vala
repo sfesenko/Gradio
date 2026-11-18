@@ -2,6 +2,8 @@
 
 namespace Gradio {
 
+using Cast;
+
     // The header cast button and its popover: device list, volume and
     // transport controls.
     public class CastButton : Gtk.Box {
@@ -71,7 +73,7 @@ namespace Gradio {
             device_list.row_selected.connect ((row) => {
                 if (row == null)
                     return;
-                var device = (Gradio.CastDevice) row.get_data<Gradio.CastDevice> ("device");
+                var device = (CastDevice) row.get_data<CastDevice> ("device");
                 if (device != null)
                     dispatch (new SelectCastDeviceMessage (device.id, device.name,
                         device.host, device.port));

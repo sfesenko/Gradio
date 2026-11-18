@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Sergii Fesenko
 
+using Cast;
 public enum Gradio.ViewMode {
     LIBRARY,
     ADD_STATION
@@ -32,22 +33,6 @@ public enum Gradio.CastLossAction {
 public enum Gradio.PlaybackTarget {
     LOCAL,
     CAST
-}
-
-public class Gradio.CastDevice {
-    public string id;
-    public string name;
-    public string host;
-    public int port;
-    public string model;
-
-    public CastDevice (string id, string name, string host, int port, string model) {
-        this.id = id;
-        this.name = name;
-        this.host = host;
-        this.port = port;
-        this.model = model;
-    }
 }
 
 public enum Gradio.MessageKind {

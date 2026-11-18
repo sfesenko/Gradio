@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Gradio;
+using Cast;
 
 void test_object_from_valid () {
     var obj = JsonUtil.object_from ("{\"a\":\"b\",\"n\":3}");

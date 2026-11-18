@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-namespace Gradio {
+namespace Cast {
 
     public errordomain CastMetadataError {
         UNSUPPORTED

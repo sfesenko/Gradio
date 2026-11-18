@@ -2,6 +2,8 @@
 
 namespace Gradio {
 
+using Cast;
+
     private class FaviconRequest : GLib.Object {
         public string station_id;
         public string url;
@@ -112,7 +114,7 @@ namespace Gradio {
         }
 
         public override Elmish.Cmd<Message>? set_cast_volume (double volume) {
-            return Gradio.CastService.set_volume_cmd (volume);
+            return CastService.set_volume_cmd (volume);
         }
 
         public override Elmish.Cmd<Message>? save_config () {
@@ -760,35 +762,35 @@ namespace Gradio {
         }
 
     public override Elmish.Cmd<Gradio.Message>? discover_cast () {
-        return Gradio.CastService.discover_cmd ();
+        return CastService.discover_cmd ();
     }
 
     public override Elmish.Cmd<Gradio.Message>? sync_cast (string device_id,
             string host, int port) {
-        return Gradio.CastService.probe_cmd (device_id, host, port);
+        return CastService.probe_cmd (device_id, host, port);
     }
 
     public override Elmish.Cmd<Gradio.Message>? adopt_cast (string device_id,
             string host, int port, string url) {
-        return Gradio.CastService.adopt_cmd (device_id, host, port, url);
+        return CastService.adopt_cmd (device_id, host, port, url);
     }
 
     public override Elmish.Cmd<Gradio.Message>? pause_cast (string device_id) {
-        return Gradio.CastService.media_command_cmd (device_id, "PAUSE");
+        return CastService.media_command_cmd (device_id, "PAUSE");
     }
 
     public override Elmish.Cmd<Gradio.Message>? resume_cast (string device_id) {
-        return Gradio.CastService.media_command_cmd (device_id, "PLAY");
+        return CastService.media_command_cmd (device_id, "PLAY");
     }
 
     public override Elmish.Cmd<Gradio.Message>? cast (string device_id, string host,
             int port, string url) {
-        return Gradio.CastService.cast_cmd (device_id, host, port, url);
+        return CastService.cast_cmd (device_id, host, port, url);
     }
 
     public override Elmish.Cmd<Gradio.Message>? stop_cast (string device_id, string host,
             int port) {
-        return Gradio.CastService.stop_cmd (device_id, host, port);
+        return CastService.stop_cmd (device_id, host, port);
     }
     }
 }
