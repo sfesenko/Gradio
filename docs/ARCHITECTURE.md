@@ -65,9 +65,15 @@ and details selection.
   `$XDG_CACHE_HOME/gradio/`; the GTK3 `~/.local/share/gradio/gradio.db` is
   never read.
 
-`JsonUtil` (`src/model/json-util.vala`) holds the shared "parse and return null
-on bad input" helpers (`object_from`, `string_member`, `object_member`,
-`array_member`, `int_member`).
+`JsonUtil` (`src/model/json-util.vala`) holds the "parse and return null on bad
+input" helpers (`object_from`, `string_member`, `object_member`,
+`array_member`, `int_member`) used by the model (station JSON parsing).
+`src/cast/` uses the identical `Cast.Utils` (`src/cast/cast-util.vala`) copy;
+`Cast.Utils` itself has no Gradio dependency, though `CastService` still uses
+Gradio/Elmish messages. The two copies are tested separately in
+`tests/test_json_util.vala` and `tests/test_cast_util.vala`, and
+`test_cast_util.vala` also compares both implementations deeply over a shared
+corpus so drift in the covered behavior fails the suite.
 
 ## Messages: plain classes + enum discriminator
 

@@ -7,10 +7,17 @@ other. The layer is GTK-free and lives in `src/cast/`:
 - `mdns.vala` — raw mDNS query/parser over `GSocket` (PTR/SRV/TXT/A), no Avahi.
 - `cast-connection.vala` — TLS to port 8009, 4-byte length-prefixed protobuf
   frames, asynchronous reads/writes, `close_async` teardown.
+- `cast-device.vala` — `CastDevice`: id, name, host, port and model from
+  discovery.
 - `cast-proto.c` — manual protobuf wire encoding; `cast.proto` documents the
   message schema.
 - `cast-service.vala` — Cast v2 commands: discovery, LAUNCH of the Default
   Media Receiver, media LOAD, PING/PONG, STOP.
+- `cast-metadata-poller.vala` — short-lived ICY connection that reads the
+  casted stream's title metadata.
+- `cast-util.vala` — `Cast.Utils`, the JSON helpers used by the service; a copy
+  of `Gradio.JsonUtil` with no Gradio dependency, though `CastService` still
+  uses Gradio messages.
 
 ## Transport rules
 
@@ -133,7 +140,7 @@ reusing the title, history and notification path. The poller runs only while the
 cast is playing and backs off on network/server errors; a stream without
 `icy-metaint` (HLS, for example) yields no title, and with the option off the UI
 falls back to the station's country/bitrate line. Implementation details:
-`src/backend/cast-metadata-poller.vala`.
+`src/cast/cast-metadata-poller.vala`.
 
 ## Shutdown
 

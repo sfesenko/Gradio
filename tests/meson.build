@@ -110,6 +110,12 @@ test_json_util = executable('test_json_util',
 )
 test('json-util', test_json_util)
 
+test_cast_util = executable('test_cast_util',
+  'test_cast_util.vala',
+  dependencies: [test_deps, lib_core_dep],
+)
+test('cast-util', test_cast_util)
+
 test_log = executable('test_log',
   'test_log.vala',
   dependencies: [test_deps, lib_core_dep],

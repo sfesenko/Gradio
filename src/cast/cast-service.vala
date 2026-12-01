@@ -418,13 +418,13 @@ using Gradio;
                 uint generation) {
             if (connection != session || generation != session_generation)
                 return;
-            var obj = Gradio.JsonUtil.object_from (json);
+            var obj = Cast.Utils.object_from (json);
             if (obj == null)
                 return;
             note_liveness ();
-            var type = Gradio.JsonUtil.string_member (obj, "type");
+            var type = Cast.Utils.string_member (obj, "type");
             if (type == "")
-                type = Gradio.JsonUtil.string_member (obj, "responseType");
+                type = Cast.Utils.string_member (obj, "responseType");
 
             if (type == "PONG") {
                 return;
@@ -503,7 +503,7 @@ using Gradio;
             if (finished)
                 return;
             if (type == "RECEIVER_STATUS") {
-                var status = Gradio.JsonUtil.object_member (obj, "status");
+                var status = Cast.Utils.object_member (obj, "status");
                 if (status == null)
                     return;
                 var app_session = receiver_session_from_status (status);
@@ -535,12 +535,12 @@ using Gradio;
                 finish_probe (dispatch, probe);
                 return;
             }
-            var obj = Gradio.JsonUtil.object_from (json);
+            var obj = Cast.Utils.object_from (json);
             if (obj == null)
                 return;
-            var type = Gradio.JsonUtil.string_member (obj, "type");
+            var type = Cast.Utils.string_member (obj, "type");
             if (type == "")
-                type = Gradio.JsonUtil.string_member (obj, "responseType");
+                type = Cast.Utils.string_member (obj, "responseType");
             if (type == "PING") {
                 try {
                     probe.connection.send_pong ("receiver-0");
@@ -645,13 +645,13 @@ using Gradio;
                 string json, CastConnection session, uint generation) {
             if (connection != session || generation != session_generation)
                 return;
-            var obj = Gradio.JsonUtil.object_from (json);
+            var obj = Cast.Utils.object_from (json);
             if (obj == null)
                 return;
             note_liveness ();
-            var type = Gradio.JsonUtil.string_member (obj, "type");
+            var type = Cast.Utils.string_member (obj, "type");
             if (type == "")
-                type = Gradio.JsonUtil.string_member (obj, "responseType");
+                type = Cast.Utils.string_member (obj, "responseType");
             if (type == "PING") {
                 try {
                     session.send_pong ("receiver-0");
@@ -1072,7 +1072,7 @@ using Gradio;
         private static string current_content_type = "";
 
         private static string receiver_session_from_status (Json.Object status) {
-            var apps = Gradio.JsonUtil.array_member (status, "applications");
+            var apps = Cast.Utils.array_member (status, "applications");
             if (apps == null)
                 return "";
             foreach (var node in apps.get_elements ()) {
@@ -1081,9 +1081,9 @@ using Gradio;
                 var app = node.get_object ();
                 if (app == null)
                     continue;
-                if (Gradio.JsonUtil.string_member (app, "appId") != MEDIA_RECEIVER_APP)
+                if (Cast.Utils.string_member (app, "appId") != MEDIA_RECEIVER_APP)
                     continue;
-                var id = Gradio.JsonUtil.string_member (app, "sessionId");
+                var id = Cast.Utils.string_member (app, "sessionId");
                 if (id != "")
                     return id;
             }
@@ -1093,13 +1093,13 @@ using Gradio;
         // The receiver's own volume level from a RECEIVER_STATUS payload, or
         // -1 when the message does not carry a usable level.
         public static double receiver_volume_from_json (string json) {
-            var obj = Gradio.JsonUtil.object_from (json);
+            var obj = Cast.Utils.object_from (json);
             if (obj == null)
                 return -1.0;
-            var status = Gradio.JsonUtil.object_member (obj, "status");
+            var status = Cast.Utils.object_member (obj, "status");
             if (status == null)
                 return -1.0;
-            var volume = Gradio.JsonUtil.object_member (status, "volume");
+            var volume = Cast.Utils.object_member (status, "volume");
             if (volume == null)
                 return -1.0;
             // Read the node explicitly: get_double_member() on a string or
@@ -1121,10 +1121,10 @@ using Gradio;
         }
 
         public static string receiver_session_id (string json) {
-            var obj = Gradio.JsonUtil.object_from (json);
+            var obj = Cast.Utils.object_from (json);
             if (obj == null)
                 return "";
-            var status = Gradio.JsonUtil.object_member (obj, "status");
+            var status = Cast.Utils.object_member (obj, "status");
             if (status == null)
                 return "";
             return receiver_session_from_status (status);
@@ -1136,7 +1136,7 @@ using Gradio;
 
         private static string media_state_from_json (string json) {
             var first = first_media_status_object (json);
-            return first != null ? Gradio.JsonUtil.string_member (first, "playerState") : "";
+            return first != null ? Cast.Utils.string_member (first, "playerState") : "";
         }
 
         private static int media_session_from_json (string json) {
@@ -1145,14 +1145,14 @@ using Gradio;
                 return 0;
             // Same hazard as the volume level: the raw accessor reads the value
             // union without a type check, so a mistyped member yields garbage.
-            return Gradio.JsonUtil.int_member (first, "mediaSessionId");
+            return Cast.Utils.int_member (first, "mediaSessionId");
         }
 
         private static Json.Object? first_media_status_object (string json) {
-            var obj = Gradio.JsonUtil.object_from (json);
+            var obj = Cast.Utils.object_from (json);
             if (obj == null)
                 return null;
-            var status = Gradio.JsonUtil.array_member (obj, "status");
+            var status = Cast.Utils.array_member (obj, "status");
             if (status == null || status.get_length () == 0)
                 return null;
             var first = status.get_element (0);
@@ -1162,13 +1162,13 @@ using Gradio;
         }
 
         public static CastReceiverApp? media_app_from_json (string json) {
-            var obj = Gradio.JsonUtil.object_from (json);
+            var obj = Cast.Utils.object_from (json);
             if (obj == null)
                 return null;
-            var status = Gradio.JsonUtil.object_member (obj, "status");
+            var status = Cast.Utils.object_member (obj, "status");
             if (status == null)
                 return null;
-            var apps = Gradio.JsonUtil.array_member (status, "applications");
+            var apps = Cast.Utils.array_member (status, "applications");
             if (apps == null)
                 return null;
             foreach (var node in apps.get_elements ()) {
@@ -1179,17 +1179,17 @@ using Gradio;
                     continue;
                 if (!has_media_namespace (app))
                     continue;
-                var session = Gradio.JsonUtil.string_member (app, "sessionId");
+                var session = Cast.Utils.string_member (app, "sessionId");
                 if (session == "")
                     continue;
                 return new CastReceiverApp (session,
-                    Gradio.JsonUtil.string_member (app, "displayName"));
+                    Cast.Utils.string_member (app, "displayName"));
             }
             return null;
         }
 
         private static bool has_media_namespace (Json.Object app) {
-            var namespaces = Gradio.JsonUtil.array_member (app, "namespaces");
+            var namespaces = Cast.Utils.array_member (app, "namespaces");
             if (namespaces == null)
                 return false;
             foreach (var node in namespaces.get_elements ()) {
@@ -1202,7 +1202,7 @@ using Gradio;
                     continue;
                 var entry = node.get_object ();
                 if (entry != null &&
-                        Gradio.JsonUtil.string_member (entry, "name") == MEDIA_NAMESPACE)
+                        Cast.Utils.string_member (entry, "name") == MEDIA_NAMESPACE)
                     return true;
             }
             return false;
@@ -1210,24 +1210,24 @@ using Gradio;
 
         public static string media_content_id_from_json (string json) {
             var media = first_media_object (json);
-            return media != null ? Gradio.JsonUtil.string_member (media, "contentId") : "";
+            return media != null ? Cast.Utils.string_member (media, "contentId") : "";
         }
 
         public static string media_title_from_json (string json) {
             var media = first_media_object (json);
             if (media == null)
                 return "";
-            var metadata = Gradio.JsonUtil.object_member (media, "metadata");
+            var metadata = Cast.Utils.object_member (media, "metadata");
             if (metadata == null)
                 return "";
-            return Gradio.JsonUtil.string_member (metadata, "title");
+            return Cast.Utils.string_member (metadata, "title");
         }
 
         private static Json.Object? first_media_object (string json) {
             var first = first_media_status_object (json);
             if (first == null)
                 return null;
-            return Gradio.JsonUtil.object_member (first, "media");
+            return Cast.Utils.object_member (first, "media");
         }
 
         public static bool is_http_url (string url) {
@@ -1293,31 +1293,6 @@ using Gradio;
             return "audio/mpeg";
         }
 
-        public static CastDevice[] parse_devices (string json_text) {
-            if (json_text == "")
-                return {};
-            var obj = Gradio.JsonUtil.object_from (json_text);
-            if (obj == null)
-                return null;
-            var list = Gradio.JsonUtil.array_member (obj, "devices");
-            if (list == null)
-                return null;
-            var devices = new CastDevice[] {};
-            foreach (var node in list.get_elements ()) {
-                if (node.get_node_type () != Json.NodeType.OBJECT)
-                    continue;
-                var dev = node.get_object ();
-                if (dev == null)
-                    continue;
-                devices += new CastDevice (
-                    Gradio.JsonUtil.string_member (dev, "id"),
-                    Gradio.JsonUtil.string_member (dev, "name"),
-                    Gradio.JsonUtil.string_member (dev, "host"),
-                    (int) dev.get_int_member_with_default ("port", 0),
-                    Gradio.JsonUtil.string_member (dev, "model"));
-            }
-            return devices;
-        }
     }
 
     private class DiscoveryResult : GLib.Object {

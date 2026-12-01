@@ -25,7 +25,8 @@ Arch package: `./scripts/build-package.sh`
 - `src/app-runtime.vala` — production `Commands`
 - `src/backend/` — HTTP, radio-browser, player, config store, file IO,
   favicons, MPRIS, sleep inhibitor, search provider
-- `src/cast/` — mDNS, Cast connection and service, protobuf encoding
+- `src/cast/` — mDNS discovery, devices, connection, service, ICY metadata
+  poller, protobuf encoding, JSON helpers
 - `src/app-view.vala`, `src/view/` — GTK widgets
 - `src/main.vala` — program wiring
 - `tests/` — headless glib tests
@@ -50,7 +51,7 @@ Arch package: `./scripts/build-package.sh`
 ## Style
 
 - SPDX: MIT on template-derived files, GPL-3.0-or-later on new Gradio files.
-- Namespaces: `Elmish`, `Gradio`.
+- Namespaces: `Elmish`, `Gradio`, `Cast`.
 - User-visible strings: `_()`.
 - Commit messages: imperative subject, terse bullets, no prose paragraphs.
 

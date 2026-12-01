@@ -44,6 +44,7 @@ lib_core_sources = [
   'src/model/search-filters.vala',
   'src/model/station-validation.vala',
   'src/model/station-transfer.vala',
+  'src/model/json-util.vala',
   'src/model/locale.vala',
   'src/backend/http.vala',
   'src/backend/file-io.vala',
@@ -61,7 +62,7 @@ lib_core_sources = [
   'src/cast/cast-connection.vala',
   'src/cast/cast-device.vala',
   'src/cast/cast-metadata-poller.vala',
-  'src/model/json-util.vala',
+  'src/cast/cast-util.vala',
 ]
 
 lib_core_deps = [

@@ -16,26 +16,6 @@ void test_content_type_aac () {
     assert (CastService.content_type_for ("https://example.test/stream.aac") == "audio/aac");
 }
 
-void test_parse_devices_valid () {
-    var json = "{\"devices\":[{\"id\":\"id-1\",\"name\":\"Kitchen\",\"host\":\"127.0.0.1\",\"port\":8009,\"model\":\"Google Home\"}]}";
-    var devices = CastService.parse_devices (json);
-    assert (devices != null);
-    assert (devices.length == 1);
-    assert (devices[0].id == "id-1");
-    assert (devices[0].name == "Kitchen");
-    assert (devices[0].port == 8009);
-}
-
-void test_parse_devices_invalid () {
-    assert (CastService.parse_devices ("not json") == null);
-}
-
-void test_parse_devices_empty () {
-    var devices = CastService.parse_devices ("{\"devices\":[]}");
-    assert (devices != null);
-    assert (devices.length == 0);
-}
-
 void test_load_json_escapes_control_characters () {
     var parser = new Json.Parser ();
     parser.load_from_data (CastService.load_json (10, "session-1",
@@ -459,9 +439,6 @@ int main (string[] args) {
     Test.add_func ("/cast/close_after_drain_once", test_close_after_drain_emits_closed_once);
     Test.add_func ("/cast/content_type_m3u8", test_content_type_m3u8);
     Test.add_func ("/cast/content_type_aac", test_content_type_aac);
-    Test.add_func ("/cast/parse_devices_valid", test_parse_devices_valid);
-    Test.add_func ("/cast/parse_devices_invalid", test_parse_devices_invalid);
-    Test.add_func ("/cast/parse_devices_empty", test_parse_devices_empty);
     Test.add_func ("/cast/launch_json", test_launch_json);
     Test.add_func ("/cast/load_json", test_load_json);
     Test.add_func ("/cast/receiver_session", test_receiver_session_id);

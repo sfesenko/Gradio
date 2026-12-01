@@ -4,6 +4,8 @@ namespace Gradio {
     // Best-effort helpers for untrusted input: object_from() returns null on
     // bad JSON or a non-object root and callers ignore that frame. Config and
     // station-transfer parsing keep their explicit errors instead.
+    // Keep in sync with Cast.Utils (src/cast/cast-util.vala): the cast layer
+    // carries a copy so it can be extracted without a Gradio dependency.
     public class JsonUtil {
         public static Json.Object? object_from (string json) {
             var parser = new Json.Parser ();

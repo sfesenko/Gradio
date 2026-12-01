@@ -109,11 +109,14 @@ using Cast;
         public void update (AppModel model) {
             device_count = model.cast_devices.length;
             cast_status = model.cast_status;
-            // Rebuild rows only when the set of devices changed.
+            // Rebuild rows when the device set or any address detail used on
+            // selection changed: rows carry the whole device, so a stale host
+            // or port would be dispatched.
             var signature = new GLib.StringBuilder ();
             signature.append_printf ("%u\x1f", device_count);
             foreach (var device in model.cast_devices)
-                signature.append_printf ("%s\x1f", device.id);
+                signature.append_printf ("%s\x1f%s\x1f%s\x1f%d\x1f",
+                    device.id, device.name, device.host, device.port);
             string next = signature.str;
             if (next != device_signature) {
                 device_signature = next;
