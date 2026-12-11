@@ -161,6 +161,10 @@ private Elmish.Cmd<Gradio.Message>? update_model (Gradio.Message msg, Gradio.App
             return update_add_local_station (msg, model, commands);
         case MessageKind.UPDATE_LOCAL_STATION:
             return update_update_local_station (msg, model, commands);
+        case MessageKind.OPEN_STATION_EDITOR:
+            return update_open_station_editor (msg, model, commands);
+        case MessageKind.CLOSE_STATION_EDITOR:
+            return update_close_station_editor (msg, model, commands);
         case MessageKind.SET_LIBRARY_SORT:
             return update_set_library_sort (msg, model, commands);
         case MessageKind.REFRESH_LIBRARY:
@@ -539,8 +543,10 @@ private Elmish.Cmd<Gradio.Message>? update_update_local_station (Gradio.Message 
     }
     existing.name = update_local.station.name.strip ();
     string new_url = update_local.station.url.strip ();
-    if (existing.url != new_url)
-        existing.original_url = new_url;
+    // For a local station the URL is the address the user typed, so
+    // original_url always mirrors it. Keeping a stale one would make
+    // find_station_by_url match an address the station no longer uses.
+    existing.original_url = new_url;
     existing.url = new_url;
     existing.homepage = update_local.station.homepage.strip ();
     existing.state = update_local.station.state.strip ();
@@ -554,6 +560,34 @@ private Elmish.Cmd<Gradio.Message>? update_update_local_station (Gradio.Message 
     model.invalidate_library_order ();
     model.status_message = _("Saved %s").printf (existing.name);
     return commands.save_config ();
+}
+
+private Elmish.Cmd<Gradio.Message>? update_open_station_editor (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+    var open = msg as OpenStationEditorMessage;
+    if (open == null)
+        return null;
+    // The modal cannot switch stations in place. Ignore a second Open so the
+    // model keeps pointing at the station the visible dialog is editing.
+    if (model.editor_open)
+        return null;
+    // Only stations that live in the config can be saved back to it. Resolve
+    // by id: the message may carry a stale copy, and the dialog must edit the
+    // object update_update_local_station will persist.
+    RadioStation? station = null;
+    if (open.station != null) {
+        station = model.config.find_station (open.station.id);
+        if (station == null || !station.is_local)
+            return null;
+    }
+    model.editor_open = true;
+    model.editor_station = station;
+    return null;
+}
+
+private Elmish.Cmd<Gradio.Message>? update_close_station_editor (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+    model.editor_open = false;
+    model.editor_station = null;
+    return null;
 }
 
 private Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
@@ -577,6 +611,12 @@ private Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, G
     if (model.details_station != null && model.details_station.id == remove.station_id) {
         model.details_station = null;
         model.details_visible = false;
+    }
+    // Editing an object that no longer exists cannot succeed; close the modal
+    // through the same model path a dialog close uses.
+    if (model.editor_station != null && model.editor_station.id == remove.station_id) {
+        model.editor_open = false;
+        model.editor_station = null;
     }
     if (model.config.last_station_id == remove.station_id)
         model.config.last_station_id = "";
@@ -1231,7 +1271,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_session_detected (
     // below even when the status still reads CONNECTING.
     if (model.cast_reconnecting) {
         bool adoptable = detected.content_id != "" &&
-            CastService.is_http_url (detected.content_id);
+            UrlUtil.is_http_url (detected.content_id);
         if (!adoptable)
             return updateModel (new CastLostMessage (detected.device_id,
                 _("Device disconnected")), model, commands);
@@ -1255,7 +1295,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_session_detected (
         model.cast_remote_label = cast_remote_label (detected);
         return null;
     }
-    if (!CastService.is_http_url (detected.content_id)) {
+    if (!UrlUtil.is_http_url (detected.content_id)) {
         model.cast_remote_label = cast_remote_label (detected);
         return null;
     }

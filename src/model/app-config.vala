@@ -339,17 +339,18 @@ namespace Gradio {
                     break;
                 }
             }
-            if (target < 0)
-                return false;
-
-            int insert_at = target + (after ? 1 : 0);
-            if (insert_at == from) {
+            if (target < 0) {
+                // Defensive: the target existed before the removal, so this
+                // cannot happen today. Restore the station rather than lose it.
                 stations.insert (from, station);
                 return false;
             }
 
+            int insert_at = target + (after ? 1 : 0);
             stations.insert (insert_at, station);
-            return true;
+            // Landing on the old slot is a no-op: the array is identical to
+            // before, so the caller need not save it.
+            return insert_at != from;
         }
 
         public bool contains_station (string id) {

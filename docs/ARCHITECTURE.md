@@ -73,7 +73,10 @@ input" helpers (`object_from`, `string_member`, `object_member`,
 Gradio/Elmish messages. The two copies are tested separately in
 `tests/test_json_util.vala` and `tests/test_cast_util.vala`, and
 `test_cast_util.vala` also compares both implementations deeply over a shared
-corpus so drift in the covered behavior fails the suite.
+corpus (including wrong-typed and out-of-range members) so drift in the covered
+behavior fails the suite. The copy exists so the eventual cast library can drop
+its temporary Gradio message dependency without also adopting the model's JSON
+helper.
 
 ## Messages: plain classes + enum discriminator
 
@@ -134,7 +137,9 @@ text, focus) may stay in the view.
 View updates are coalesced: bursts of messages collapse into one idle callback
 that re-renders from the model with the latest message. So `updateView` must
 render from `model`; `msg` is a kind hint only, because intermediate payloads
-are intentionally dropped.
+are intentionally dropped. UI state that must survive a coalesced update is
+therefore model state (`details_*`, `editor_*`) even though the widgets
+themselves stay view-owned.
 
 ## Threading and async IO
 

@@ -28,6 +28,7 @@ public class Gradio.MainView : Gtk.ApplicationWindow {
     private Gtk.Switch sort_descending_switch;
     private Gradio.AppConfig config;
     private Gradio.CastButton cast_button;
+    private Gradio.StationEditorDialog? editor_dialog = null;
 
     public MainView (Gtk.Application app) {
         Object (application: app);
@@ -214,7 +215,7 @@ public class Gradio.MainView : Gtk.ApplicationWindow {
         add_action (add_station_action);
 
         var add_local_action = new GLib.SimpleAction ("add-local-station", null);
-        add_local_action.activate.connect (() => open_station_editor (null));
+        add_local_action.activate.connect (() => dispatch (new OpenStationEditorMessage (null)));
         add_action (add_local_action);
 
         var library_action = new GLib.SimpleAction ("library", null);
@@ -251,7 +252,6 @@ public class Gradio.MainView : Gtk.ApplicationWindow {
             vexpand = true
         };
         library_page = new Gradio.LibraryPage (dispatch);
-        library_page.edit_requested.connect ((station) => open_station_editor (station));
         stack.add_named (library_page, "library");
         add_page = new Gradio.AddStationPage (dispatch, model.config);
         stack.add_named (add_page, "add");
@@ -303,9 +303,51 @@ public class Gradio.MainView : Gtk.ApplicationWindow {
         }
     }
 
-    private void open_station_editor (RadioStation? station) {
-        var dialog = new StationEditorDialog (this, config, dispatch, station);
+    private void update_station_editor (AppModel model) {
+        if (!model.editor_open) {
+            // The model is authoritative. A Close message from anywhere other
+            // than the dialog itself must not leave an orphaned editor behind.
+            close_editor_dialog ();
+            return;
+        }
+        if (editor_dialog != null) {
+            if (editor_dialog.edited_station == model.editor_station)
+                return;
+            // The model switched or cleared the edited station while the dialog
+            // was alive. Drop the stale dialog so the visible editor and the
+            // model cannot diverge.
+            close_editor_dialog ();
+        }
+        var dialog = new StationEditorDialog (this, config, dispatch, model.editor_station);
+        unowned StationEditorDialog dialog_ref = dialog;
+        dialog.close_request.connect (() => {
+            if (editor_dialog == dialog_ref) {
+                editor_dialog = null;
+                dispatch (new CloseStationEditorMessage ());
+            }
+            return false;
+        });
+        // close_request covers Cancel, Save and the window manager. A destroy
+        // that bypasses it (parent teardown, future direct destroy) must still
+        // release the model state, otherwise the next Open is ignored.
+        ((Gtk.Widget) dialog).destroy.connect (() => {
+            if (editor_dialog == dialog_ref) {
+                editor_dialog = null;
+                dispatch (new CloseStationEditorMessage ());
+            }
+        });
+        editor_dialog = dialog;
         dialog.present ();
+    }
+
+    // Null the field before destroy so the destroy handler does not dispatch a
+    // second Close for a dialog the model already discarded.
+    private void close_editor_dialog () {
+        if (editor_dialog == null)
+            return;
+        var dialog = editor_dialog;
+        editor_dialog = null;
+        dialog.destroy ();
     }
 
     private LibrarySortMode active_sort_mode () {
@@ -342,8 +384,12 @@ public class Gradio.MainView : Gtk.ApplicationWindow {
     }
 
     private void open_add_view () {
+        // The first open focuses from AddStationPage's visible transition;
+        // Ctrl+F while already here must focus directly.
+        bool already_visible = stack.get_visible_child_name () == "add";
         dispatch (new SetViewMessage (ViewMode.ADD_STATION));
-        add_page.focus_search ();
+        if (already_visible)
+            add_page.focus_search ();
     }
 
     private void open_preferences () {
@@ -432,6 +478,7 @@ public class Gradio.MainView : Gtk.ApplicationWindow {
 
     private void render (Gradio.AppModel model) {
         config = model.config;
+        update_station_editor (model);
 
         bool adding = model.view == ViewMode.ADD_STATION;
         stack.set_visible_child_name (adding ? "add" : "library");

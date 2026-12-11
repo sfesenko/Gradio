@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: gradio\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-17 19:26+0200\n"
+"POT-Creation-Date: 2026-12-11 19:32+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,7 +19,7 @@ msgstr ""
 
 #: data/io.github.sfesenko.gradio.desktop.in:2
 #: data/io.github.sfesenko.gradio.appdata.xml.in:4 src/main.vala:106
-#: src/app-view.vala:50 src/app-view.vala:92 src/app-view.vala:450
+#: src/app-view.vala:51 src/app-view.vala:93 src/app-view.vala:497
 msgid "Gradio"
 msgstr ""
 
@@ -96,140 +96,140 @@ msgstr ""
 msgid "Listen to internet radio stations."
 msgstr ""
 
-#: src/app-view.vala:65 src/app-view.vala:443 src/view/library-page.vala:35
+#: src/app-view.vala:66 src/app-view.vala:490 src/view/library-page.vala:33
 msgid "Add station"
 msgstr ""
 
-#: src/app-view.vala:72
+#: src/app-view.vala:73
 msgid "Back to library"
 msgstr ""
 
-#: src/app-view.vala:110
+#: src/app-view.vala:111
 msgid "Menu"
 msgstr ""
 
-#: src/app-view.vala:113
+#: src/app-view.vala:114
 msgid "Add local station…"
 msgstr ""
 
-#: src/app-view.vala:114
+#: src/app-view.vala:115
 msgid "Import stations…"
 msgstr ""
 
-#: src/app-view.vala:115
+#: src/app-view.vala:116
 msgid "Export stations…"
 msgstr ""
 
-#: src/app-view.vala:116
+#: src/app-view.vala:117
 msgid "Export playlist…"
 msgstr ""
 
-#: src/app-view.vala:117 src/view/settings-dialog.vala:7
+#: src/app-view.vala:118 src/view/settings-dialog.vala:7
 msgid "Preferences"
 msgstr ""
 
-#: src/app-view.vala:118
+#: src/app-view.vala:119
 msgid "About"
 msgstr ""
 
-#: src/app-view.vala:119
+#: src/app-view.vala:120
 msgid "Quit"
 msgstr ""
 
-#: src/app-view.vala:125
+#: src/app-view.vala:126
 msgid "Sort library"
 msgstr ""
 
-#: src/app-view.vala:133
+#: src/app-view.vala:134
 msgid "Custom order"
 msgstr ""
 
-#: src/app-view.vala:134 src/view/station-editor-dialog.vala:70
+#: src/app-view.vala:135 src/view/station-editor-dialog.vala:81
 msgid "Name"
 msgstr ""
 
-#: src/app-view.vala:135 src/view/add-station-page.vala:70
-#: src/view/station-editor-dialog.vala:73
+#: src/app-view.vala:136 src/view/add-station-page.vala:70
+#: src/view/station-editor-dialog.vala:84
 msgid "Country"
 msgstr ""
 
-#: src/app-view.vala:136 src/view/add-station-page.vala:74
-#: src/view/station-editor-dialog.vala:74
+#: src/app-view.vala:137 src/view/add-station-page.vala:74
+#: src/view/station-editor-dialog.vala:85
 msgid "State"
 msgstr ""
 
-#: src/app-view.vala:137 src/view/add-station-page.vala:88
-#: src/view/station-editor-dialog.vala:75
+#: src/app-view.vala:138 src/view/add-station-page.vala:88
+#: src/view/station-editor-dialog.vala:86
 msgid "Language"
 msgstr ""
 
-#: src/app-view.vala:138 src/view/add-station-page.vala:51
+#: src/app-view.vala:139 src/view/add-station-page.vala:51
 msgid "Bitrate"
 msgstr ""
 
-#: src/app-view.vala:152
+#: src/app-view.vala:153
 msgid "Descending"
 msgstr ""
 
-#: src/app-view.vala:356
+#: src/app-view.vala:402
 msgid "JSON files"
 msgstr ""
 
-#: src/app-view.vala:370
+#: src/app-view.vala:416
 msgid "Import stations"
 msgstr ""
 
-#: src/app-view.vala:390
+#: src/app-view.vala:436
 msgid "Export stations"
 msgstr ""
 
-#: src/app-view.vala:411
+#: src/app-view.vala:457
 msgid "Export playlist"
 msgstr ""
 
-#: src/app-view.vala:416
+#: src/app-view.vala:462
 msgid "M3U playlists"
 msgstr ""
 
-#: src/app-view.vala:446
+#: src/app-view.vala:493
 #, c-format
 msgid "Gradio: %s"
 msgstr ""
 
-#: src/view/details-panel.vala:33
+#: src/view/details-panel.vala:31
 msgid "Hide details"
 msgstr ""
 
-#: src/view/details-panel.vala:55 src/view/station-editor-dialog.vala:72
+#: src/view/details-panel.vala:53 src/view/station-editor-dialog.vala:83
 msgid "Homepage"
 msgstr ""
 
-#: src/view/details-panel.vala:78
+#: src/view/details-panel.vala:76
 msgid "This station is no longer available in radio-browser."
 msgstr ""
 
-#: src/view/details-panel.vala:93 src/view/details-panel.vala:173
+#: src/view/details-panel.vala:91 src/view/details-panel.vala:172
 msgid "Vote"
 msgstr ""
 
-#: src/view/details-panel.vala:104
+#: src/view/details-panel.vala:102
 msgid "Edit"
 msgstr ""
 
-#: src/view/details-panel.vala:115
+#: src/view/details-panel.vala:113
 msgid "Streams"
 msgstr ""
 
-#: src/view/details-panel.vala:173
+#: src/view/details-panel.vala:172
 msgid "Voted"
 msgstr ""
 
-#: src/view/details-panel.vala:173 src/app-update.vala:1527
+#: src/view/details-panel.vala:172 src/app-update.vala:1568
 msgid "Voting…"
 msgstr ""
 
 #: src/view/player-bar.vala:30 src/view/player-bar.vala:139
-#: src/view/station-row.vala:158 src/view/station-row.vala:200
+#: src/view/station-row.vala:168 src/view/station-row.vala:210
 msgid "Play"
 msgstr ""
 
@@ -237,7 +237,7 @@ msgstr ""
 msgid "Track history"
 msgstr ""
 
-#: src/view/player-bar.vala:139 src/view/station-row.vala:158
+#: src/view/player-bar.vala:139 src/view/station-row.vala:168
 msgid "Stop"
 msgstr ""
 
@@ -278,7 +278,7 @@ msgstr ""
 msgid "Stop playback"
 msgstr ""
 
-#: src/view/settings-dialog.vala:105 src/view/cast-button.vala:90
+#: src/view/settings-dialog.vala:105 src/view/cast-button.vala:95
 msgid "Play on this computer"
 msgstr ""
 
@@ -310,48 +310,51 @@ msgstr ""
 msgid "Drag to reorder"
 msgstr ""
 
-#: src/view/station-row.vala:88 src/view/station-row.vala:161
+#: src/view/station-row.vala:88 src/view/station-row.vala:171
 msgid "Add"
 msgstr ""
 
-#: src/view/station-row.vala:116
+#. The stream title replaces the metadata line, but it must not
+#. hide the unavailable marker: an orphaned station would look
+#. healthy until playback stops.
+#: src/view/station-row.vala:120 src/view/station-row.vala:156
 msgid "Unavailable"
 msgstr ""
 
-#: src/view/station-row.vala:161
+#: src/view/station-row.vala:171
 msgid "Added"
 msgstr ""
 
-#: src/view/station-row.vala:212
+#: src/view/station-row.vala:217
 msgid "Details"
 msgstr ""
 
-#: src/view/station-row.vala:219
+#: src/view/station-row.vala:224
 msgid "Remove from library"
 msgstr ""
 
-#: src/view/station-row.vala:235
+#: src/view/station-row.vala:260
 #, c-format
 msgid "Remove %s?"
 msgstr ""
 
-#: src/view/station-row.vala:236
+#: src/view/station-row.vala:261
 msgid "This locally created station cannot be restored."
 msgstr ""
 
-#: src/view/station-row.vala:237 src/view/station-editor-dialog.vala:28
+#: src/view/station-row.vala:262 src/view/station-editor-dialog.vala:28
 msgid "Cancel"
 msgstr ""
 
-#: src/view/station-row.vala:237
+#: src/view/station-row.vala:262
 msgid "Remove"
 msgstr ""
 
-#: src/view/library-page.vala:31
+#: src/view/library-page.vala:29
 msgid "Your library is empty"
 msgstr ""
 
-#: src/view/library-page.vala:33
+#: src/view/library-page.vala:31
 msgid "Press + to add a radio station"
 msgstr ""
 
@@ -411,108 +414,108 @@ msgstr ""
 msgid "No stations found."
 msgstr ""
 
-#: src/view/add-station-page.vala:287 src/view/add-station-page.vala:300
-#: src/view/add-station-page.vala:344
+#: src/view/add-station-page.vala:291 src/view/add-station-page.vala:304
+#: src/view/add-station-page.vala:348
 msgid "Any"
 msgstr ""
 
-#: src/view/cast-button.vala:30 src/view/cast-button.vala:173
+#: src/view/cast-button.vala:35 src/view/cast-button.vala:191
 msgid "Cast to a device"
 msgstr ""
 
-#: src/view/cast-button.vala:42 src/view/cast-button.vala:207
+#: src/view/cast-button.vala:47 src/view/cast-button.vala:225
 msgid "Local volume"
 msgstr ""
 
-#: src/view/cast-button.vala:64
+#: src/view/cast-button.vala:69
 msgid "Discover devices"
 msgstr ""
 
-#: src/view/cast-button.vala:86
+#: src/view/cast-button.vala:91
 msgid "Cast current stream"
 msgstr ""
 
-#: src/view/cast-button.vala:88
+#: src/view/cast-button.vala:93
 msgid "Stop casting"
 msgstr ""
 
-#: src/view/cast-button.vala:133
+#: src/view/cast-button.vala:151
 msgid "Not casting"
 msgstr ""
 
-#: src/view/cast-button.vala:136
+#: src/view/cast-button.vala:154
 msgid "Discovering…"
 msgstr ""
 
-#: src/view/cast-button.vala:140
+#: src/view/cast-button.vala:158
 #, c-format
 msgid "Ready to cast to %s"
 msgstr ""
 
-#: src/view/cast-button.vala:141
+#: src/view/cast-button.vala:159
 msgid "Ready to cast"
 msgstr ""
 
-#: src/view/cast-button.vala:144 src/app-update.vala:880
-#: src/app-update.vala:953 src/app-update.vala:963 src/app-update.vala:978
-#: src/app-update.vala:1600 src/app-update.vala:1698 src/app-update.vala:1817
-#: src/app-update.vala:1997
+#: src/view/cast-button.vala:162 src/app-update.vala:921
+#: src/app-update.vala:994 src/app-update.vala:1004 src/app-update.vala:1019
+#: src/app-update.vala:1641 src/app-update.vala:1739 src/app-update.vala:1858
+#: src/app-update.vala:2038
 msgid "Connecting…"
 msgstr ""
 
-#: src/view/cast-button.vala:148 src/view/cast-button.vala:177
+#: src/view/cast-button.vala:166 src/view/cast-button.vala:195
 #, c-format
 msgid "Casting to %s"
 msgstr ""
 
-#: src/view/cast-button.vala:149
+#: src/view/cast-button.vala:167
 msgid "Casting"
 msgstr ""
 
-#: src/view/cast-button.vala:152 src/app-update.vala:1916
+#: src/view/cast-button.vala:170 src/app-update.vala:1957
 msgid "Buffering…"
 msgstr ""
 
-#: src/view/cast-button.vala:155 src/app-update.vala:1329
-#: src/app-update.vala:1901
+#: src/view/cast-button.vala:173 src/app-update.vala:1370
+#: src/app-update.vala:1942
 msgid "Paused on cast device"
 msgstr ""
 
-#: src/view/cast-button.vala:158
+#: src/view/cast-button.vala:176
 msgid "Stopped"
 msgstr ""
 
-#: src/view/cast-button.vala:165 src/view/cast-button.vala:183
-#: src/cast/cast-service.vala:835 src/cast/cast-service.vala:912
-#: src/app-update.vala:1353
+#: src/view/cast-button.vala:183 src/view/cast-button.vala:201
+#: src/cast/cast-service.vala:838 src/cast/cast-service.vala:915
+#: src/app-update.vala:1394
 msgid "Cast connection lost"
 msgstr ""
 
-#: src/view/cast-button.vala:169 src/view/cast-button.vala:175
-#: src/view/cast-button.vala:195 src/backend/player.vala:217
-#: src/app-update.vala:1862
+#: src/view/cast-button.vala:187 src/view/cast-button.vala:193
+#: src/view/cast-button.vala:213 src/backend/player.vala:217
+#: src/app-update.vala:1903
 msgid "Reconnecting…"
 msgstr ""
 
-#: src/view/cast-button.vala:179
+#: src/view/cast-button.vala:197
 #, c-format
 msgid "Buffering on %s"
 msgstr ""
 
-#: src/view/cast-button.vala:181
+#: src/view/cast-button.vala:199
 #, c-format
 msgid "Paused on %s"
 msgstr ""
 
-#: src/view/cast-button.vala:193
+#: src/view/cast-button.vala:211
 msgid "Discover cast devices"
 msgstr ""
 
-#: src/view/cast-button.vala:196
+#: src/view/cast-button.vala:214
 msgid "Stop casting to change device"
 msgstr ""
 
-#: src/view/cast-button.vala:207
+#: src/view/cast-button.vala:225
 msgid "Volume (local and cast)"
 msgstr ""
 
@@ -528,11 +531,11 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: src/view/station-editor-dialog.vala:71
+#: src/view/station-editor-dialog.vala:82
 msgid "Stream URL"
 msgstr ""
 
-#: src/view/station-editor-dialog.vala:76
+#: src/view/station-editor-dialog.vala:87
 msgid "Tags"
 msgstr ""
 
@@ -548,150 +551,150 @@ msgstr ""
 msgid "A required codec is missing."
 msgstr ""
 
-#: src/cast/cast-service.vala:112 src/cast/cast-service.vala:446
-#: src/app-update.vala:1236 src/app-update.vala:1856
+#: src/cast/cast-service.vala:115 src/cast/cast-service.vala:449
+#: src/app-update.vala:1277 src/app-update.vala:1897
 msgid "Device disconnected"
 msgstr ""
 
-#: src/cast/cast-service.vala:128
+#: src/cast/cast-service.vala:131
 msgid "Cast timed out"
 msgstr ""
 
-#: src/cast/cast-service.vala:141
+#: src/cast/cast-service.vala:144
 msgid "Could not connect"
 msgstr ""
 
-#: src/cast/cast-service.vala:294
+#: src/cast/cast-service.vala:297
 msgid "Cast media session is not ready"
 msgstr ""
 
-#: src/cast/cast-service.vala:492 src/cast/cast-service.vala:496
+#: src/cast/cast-service.vala:495 src/cast/cast-service.vala:499
 msgid "The cast device rejected the stream"
 msgstr ""
 
-#: src/cast/cast-service.vala:726
+#: src/cast/cast-service.vala:729
 msgid "The cast device reported an error"
 msgstr ""
 
-#: src/cast/cast-service.vala:945
+#: src/cast/cast-service.vala:948
 msgid "Cast playback stopped"
 msgstr ""
 
-#: src/app-runtime.vala:415
+#: src/app-runtime.vala:417
 msgid "Playback error"
 msgstr ""
 
-#: src/app-runtime.vala:430
+#: src/app-runtime.vala:432
 msgid "Now playing"
 msgstr ""
 
-#: src/app-runtime.vala:432
+#: src/app-runtime.vala:434
 msgid "Playing"
 msgstr ""
 
-#: src/app-runtime.vala:741
+#: src/app-runtime.vala:743
 msgid "Voting failed"
 msgstr ""
 
-#: src/app-update.vala:400
+#: src/app-update.vala:405
 #, c-format
 msgid "Imported 1 station, skipped %d"
 msgstr ""
 
-#: src/app-update.vala:402
+#: src/app-update.vala:407
 #, c-format
 msgid "Imported %d stations, skipped %d"
 msgstr ""
 
-#: src/app-update.vala:432
+#: src/app-update.vala:437
 #, c-format
 msgid "Exported %d stations"
 msgstr ""
 
-#: src/app-update.vala:480 src/app-update.vala:488
+#: src/app-update.vala:485 src/app-update.vala:493
 msgid "Already in library"
 msgstr ""
 
-#: src/app-update.vala:485 src/app-update.vala:519
+#: src/app-update.vala:490 src/app-update.vala:524
 #, c-format
 msgid "Added %s"
 msgstr ""
 
-#: src/app-update.vala:529
+#: src/app-update.vala:534
 msgid "Only local stations can be edited"
 msgstr ""
 
-#: src/app-update.vala:554
+#: src/app-update.vala:561
 #, c-format
 msgid "Saved %s"
 msgstr ""
 
 #. Removing the casted station stops the cast, and a dropped socket cannot
 #. deliver that: the receiver would keep playing a station the app dropped.
-#: src/app-update.vala:567
+#: src/app-update.vala:602
 msgid "Waiting for the cast to reconnect"
 msgstr ""
 
-#: src/app-update.vala:571 src/app-update.vala:1519
+#: src/app-update.vala:606 src/app-update.vala:1560
 msgid "Station not found"
 msgstr ""
 
-#: src/app-update.vala:591 src/app-update.vala:610
+#: src/app-update.vala:632 src/app-update.vala:651
 msgid "Station removed"
 msgstr ""
 
-#: src/app-update.vala:813
+#: src/app-update.vala:854
 msgid "Using the default radio-browser server"
 msgstr ""
 
-#: src/app-update.vala:1168
+#: src/app-update.vala:1209
 msgid "Favicon cache cleared"
 msgstr ""
 
-#: src/app-update.vala:1417
+#: src/app-update.vala:1458
 msgid "cast device"
 msgstr ""
 
-#: src/app-update.vala:1419
+#: src/app-update.vala:1460
 #, c-format
 msgid "%s is casting: %s"
 msgstr ""
 
-#: src/app-update.vala:1421
+#: src/app-update.vala:1462
 #, c-format
 msgid "%s is casting (paused)"
 msgstr ""
 
-#: src/app-update.vala:1422
+#: src/app-update.vala:1463
 #, c-format
 msgid "%s is casting"
 msgstr ""
 
-#: src/app-update.vala:1523
+#: src/app-update.vala:1564
 msgid "Local stations cannot be voted for"
 msgstr ""
 
-#: src/app-update.vala:1544
+#: src/app-update.vala:1585
 msgid "Thanks for voting"
 msgstr ""
 
-#: src/app-update.vala:1608 src/app-update.vala:1676
+#: src/app-update.vala:1649 src/app-update.vala:1717
 msgid "Nothing is playing"
 msgstr ""
 
-#: src/app-update.vala:1608
+#: src/app-update.vala:1649
 msgid "Cast device not found"
 msgstr ""
 
-#: src/app-update.vala:1634
+#: src/app-update.vala:1675
 msgid "Cast discovery failed"
 msgstr ""
 
-#: src/app-update.vala:1671
+#: src/app-update.vala:1712
 msgid "Select a device first"
 msgstr ""
 
-#: src/app-update.vala:1683
+#: src/app-update.vala:1724
 msgid "Device address is unknown. Discover devices again."
 msgstr ""
 

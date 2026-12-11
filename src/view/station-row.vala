@@ -89,25 +89,29 @@ namespace Gradio {
                     valign = Gtk.Align.CENTER
                 };
                 add_button.sensitive = false;
-                add_button.clicked.connect (() => {
-                    if (!already_added)
-                        dispatch (new AddStationMessage (station));
-                });
+                add_button.clicked.connect (on_add_clicked);
                 row.append (add_button);
             }
 
             set_child (row);
 
-            activate.connect (() => {
-                if (mode == StationRowMode.LIBRARY) {
-                    if (is_current && playing)
-                        dispatch (new TogglePlayMessage ());
-                    else
-                        dispatch (new PlayStationMessage (station));
-                } else if (!already_added) {
-                    dispatch (new AddStationMessage (station));
-                }
-            });
+            activate.connect (on_activated);
+        }
+
+        private void on_activated () {
+            if (mode == StationRowMode.LIBRARY) {
+                if (is_current && playing)
+                    dispatch (new TogglePlayMessage ());
+                else
+                    dispatch (new PlayStationMessage (station));
+            } else if (!already_added) {
+                dispatch (new AddStationMessage (station));
+            }
+        }
+
+        private void on_add_clicked () {
+            if (!already_added)
+                dispatch (new AddStationMessage (station));
         }
 
         private string display_secondary () {
@@ -143,10 +147,16 @@ namespace Gradio {
         public void set_state (bool is_current, bool playing, bool already_added, string stream_title = "") {
             this.is_current = is_current;
             this.playing = playing;
-            if (is_current && playing && stream_title != "")
-                secondary_label.label = stream_title;
-            else
-                secondary_label.label = display_secondary ();
+            string secondary = display_secondary ();
+            if (is_current && playing && stream_title != "") {
+                // The stream title replaces the metadata line, but it must not
+                // hide the unavailable marker: an orphaned station would look
+                // healthy until playback stops.
+                secondary = station.orphaned
+                    ? "%s • %s".printf (stream_title, _("Unavailable"))
+                    : stream_title;
+            }
+            secondary_label.label = secondary;
             if (is_current)
                 add_css_class ("current-station");
             else
@@ -199,49 +209,64 @@ namespace Gradio {
                 icon_name = "media-playback-start-symbolic",
                 tooltip_text = _("Play")
             };
-            play_button.clicked.connect (() => {
-                if (is_current && playing)
-                    dispatch (new TogglePlayMessage ());
-                else
-                    dispatch (new PlayStationMessage (station));
-            });
+            play_button.clicked.connect (on_play_clicked);
             actions.append (play_button);
 
             var details = new Gtk.Button () {
                 icon_name = "dialog-information-symbolic",
                 tooltip_text = _("Details")
             };
-            details.clicked.connect (() => dispatch (new ShowDetailsMessage (station)));
+            details.clicked.connect (on_details_clicked);
             actions.append (details);
 
             var remove = new Gtk.Button () {
                 icon_name = "user-trash-symbolic",
                 tooltip_text = _("Remove from library")
             };
-            remove.clicked.connect (() => on_remove_clicked ());
+            remove.clicked.connect (on_remove_clicked);
             actions.append (remove);
 
             return actions;
         }
 
+        private void on_play_clicked () {
+            if (is_current && playing)
+                dispatch (new TogglePlayMessage ());
+            else
+                dispatch (new PlayStationMessage (station));
+        }
+
+        private void on_details_clicked () {
+            dispatch (new ShowDetailsMessage (station));
+        }
+
         private void on_remove_clicked () {
+            confirm_remove (get_root (), station.name, station.id,
+                station.is_local, dispatch);
+        }
+
+        // Static so the async callback does not capture the row and keep it
+        // alive while the confirmation dialog is open.
+        private static void confirm_remove (Gtk.Widget? parent, string station_name,
+                string station_id, bool is_local,
+                unowned Elmish.Dispatch<Message> dispatch) {
             // Remote stations can be added again from search; locally created
             // ones exist only in the config and would be lost permanently.
-            if (!station.is_local) {
-                dispatch (new RemoveStationMessage (station.id));
+            if (!is_local) {
+                dispatch (new RemoveStationMessage (station_id));
                 return;
             }
 
-            var dialog = new Gtk.AlertDialog (_("Remove %s?").printf (station.name));
+            var dialog = new Gtk.AlertDialog (_("Remove %s?").printf (station_name));
             dialog.detail = _("This locally created station cannot be restored.");
             dialog.buttons = { _("Cancel"), _("Remove") };
             dialog.cancel_button = 0;
             dialog.default_button = 0;
             dialog.modal = true;
-            dialog.choose.begin (get_root () as Gtk.Window, null, (obj, res) => {
+            dialog.choose.begin (parent as Gtk.Window, null, (obj, res) => {
                 try {
                     if (dialog.choose.end (res) == 1)
-                        dispatch (new RemoveStationMessage (station.id));
+                        dispatch (new RemoveStationMessage (station_id));
                 } catch (GLib.Error e) {
                 }
             });

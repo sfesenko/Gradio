@@ -74,10 +74,19 @@ void test_parity_with_json_util () {
         "{\"n\":-3000000000,\"huge\":3000000000,\"big\":1e300,\"bad\":\"no\"}",
         "{\"nil\":null,\"o\":3,\"arr\":\"x\",\"s\":true}",
         "{\"o\":{\"child\":{\"arr\":[{\"k\":1},[2,null]],\"b\":false}},\"arr\":[[1],{\"z\":\"y\"}]}",
+        "{\"empty\":\"\",\"zero\":0,\"negzero\":-0.0,\"max\":2147483647,\"min\":-2147483648,\"over\":2147483648,\"under\":-2147483649}",
+        "{\"empty\":false,\"zero\":[],\"negzero\":{},\"max\":\"2147483647\",\"min\":\"-2147483648\",\"over\":\"2147483648\",\"under\":\"-2147483649\"}",
+        "[]",
+        "null",
+        "3",
+        "true",
+        "not json",
+        " {\"a\":1} ",
     };
     string[] names = {
         "a", "n", "d", "s", "o", "arr", "nil", "b",
         "huge", "big", "bad", "missing",
+        "empty", "zero", "negzero", "max", "min", "over", "under",
     };
     foreach (var doc in docs) {
         var mine = Cast.Utils.object_from (doc);

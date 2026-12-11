@@ -101,6 +101,15 @@ void test_library_sort_name_ascending_and_descending () {
     assert (desc.get (1).id == "a");
 }
 
+void test_custom_descending_drop_maps_to_stored_order () {
+    // Descending reverses the visual order, so a drop after the target row is
+    // before the target in the stored custom order.
+    assert (StationSort.drop_after_in_stored_order (true, false));
+    assert (!StationSort.drop_after_in_stored_order (false, false));
+    assert (!StationSort.drop_after_in_stored_order (true, true));
+    assert (StationSort.drop_after_in_stored_order (false, true));
+}
+
 void test_library_sort_country_state_language_bitrate () {
     var stations = new GLib.GenericArray<RadioStation> ();
     stations.add (station_with ("b", "Beta", "DE", "Bavaria", "german", 128));
@@ -123,6 +132,8 @@ int main (string[] args) {
     Test.add_func ("/station-sort/library_custom", test_library_sort_custom_preserves_order);
     Test.add_func ("/station-sort/library_custom_descending", test_library_sort_custom_descending_reverses);
     Test.add_func ("/station-sort/library_name", test_library_sort_name_ascending_and_descending);
+    Test.add_func ("/station-sort/library_custom_descending_drop",
+        test_custom_descending_drop_maps_to_stored_order);
     Test.add_func ("/station-sort/library_fields", test_library_sort_country_state_language_bitrate);
     return Test.run ();
 }

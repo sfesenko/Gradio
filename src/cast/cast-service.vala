@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-namespace Cast {
-
 using Gradio;
+
+namespace Cast {
 
     public enum CastPlayerTransition {
         NONE,
@@ -1228,10 +1228,6 @@ using Gradio;
             if (first == null)
                 return null;
             return Cast.Utils.object_member (first, "media");
-        }
-
-        public static bool is_http_url (string url) {
-            return url.has_prefix ("http://") || url.has_prefix ("https://");
         }
 
         public static string media_command_json (uint request_id, string command,

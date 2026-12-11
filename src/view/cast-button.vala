@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-namespace Gradio {
-
 using Cast;
+
+namespace Gradio {
 
     // The header cast button and its popover: device list, volume and
     // transport controls.
@@ -21,8 +21,11 @@ using Cast;
         private Gtk.Button stop_button;
         private Gtk.Button local_button;
         private string device_signature = "";
-        private uint device_count = 0;
-        private CastStatus cast_status = CastStatus.IDLE;
+        private string selected_device_id = "";
+        // Keep the model unowned: the view renders from it, it does not own it.
+        // Reading it on demand avoids acting on a snapshot that a coalesced
+        // update has not refreshed yet.
+        private unowned AppModel? app_model = null;
 
         public CastButton (Elmish.Dispatch<Message> dispatch) {
             Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 0);
@@ -96,28 +99,31 @@ using Cast;
             cast_box.append (local_button);
 
             var popover = new Gtk.Popover () { child = cast_box };
-            popover.notify["visible"].connect (() => {
-                if (!popover.visible)
-                    return;
-                if (device_count == 0 && cast_status != CastStatus.DISCOVERING)
-                    dispatch (new DiscoverCastDevicesMessage ());
-            });
+            // A method connection holds CastButton weakly (g_signal_connect_object),
+            // so the popover does not keep its owner alive through the handler.
+            popover.notify["visible"].connect (on_popover_visible);
             button.set_popover (popover);
             append (button);
         }
 
+        private void on_popover_visible (GLib.ParamSpec pspec) {
+            var popover = button.get_popover ();
+            if (popover == null || !popover.visible)
+                return;
+            var model = app_model;
+            if (model == null)
+                return;
+            if (model.cast_devices.length == 0 &&
+                    model.cast_status != CastStatus.DISCOVERING)
+                dispatch (new DiscoverCastDevicesMessage ());
+        }
+
         public void update (AppModel model) {
-            device_count = model.cast_devices.length;
-            cast_status = model.cast_status;
+            app_model = model;
             // Rebuild rows when the device set or any address detail used on
             // selection changed: rows carry the whole device, so a stale host
             // or port would be dispatched.
-            var signature = new GLib.StringBuilder ();
-            signature.append_printf ("%u\x1f", device_count);
-            foreach (var device in model.cast_devices)
-                signature.append_printf ("%s\x1f%s\x1f%s\x1f%d\x1f",
-                    device.id, device.name, device.host, device.port);
-            string next = signature.str;
+            string next = CastDevice.list_signature (model.cast_devices);
             if (next != device_signature) {
                 device_signature = next;
                 device_list.remove_all ();
@@ -132,6 +138,13 @@ using Cast;
                     };
                     device_list.append (row);
                 }
+            }
+            // Device rows carry the device they represent, so a selected row is
+            // only valid while the model points at it. Clear the visual
+            // selection when the model selection changes.
+            if ((model.cast_device_id ?? "") != selected_device_id) {
+                selected_device_id = model.cast_device_id ?? "";
+                device_list.select_row (null);
             }
             switch (model.cast_status) {
                 case CastStatus.IDLE:

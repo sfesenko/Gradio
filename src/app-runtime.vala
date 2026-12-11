@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-namespace Gradio {
-
 using Cast;
+
+namespace Gradio {
 
     private class FaviconRequest : GLib.Object {
         public string station_id;

@@ -317,14 +317,6 @@ void test_media_content_id () {
     assert (CastService.media_title_from_json ("{\"status\":[]}") == "");
 }
 
-void test_is_http_url () {
-    assert (CastService.is_http_url ("http://example.test/a"));
-    assert (CastService.is_http_url ("https://example.test/a"));
-    assert (!CastService.is_http_url ("rtsp://example.test/a"));
-    assert (!CastService.is_http_url (""));
-    assert (!CastService.is_http_url ("youtube:video:abc"));
-}
-
 void test_media_command_json () {
     var parser = new Json.Parser ();
     parser.load_from_data (CastService.media_command_json (9, "PAUSE", 4));
@@ -431,9 +423,52 @@ void test_connection_source_ids_are_unique () {
     assert (first.source_id != second.source_id);
 }
 
+void test_device_signature_includes_dispatched_fields () {
+    var plain = new CastDevice[] {
+        new CastDevice ("id", "Kitchen", "10.0.0.1", 8009, "Google Home")
+    };
+    var same = new CastDevice[] {
+        new CastDevice ("id", "Kitchen", "10.0.0.1", 8009, "Google Home")
+    };
+    assert (CastDevice.list_signature (plain) == CastDevice.list_signature (same));
+
+    // A row dispatches id, name, host and port, so each one must invalidate
+    // the cached row. The model name is display-only and may change freely.
+    var reidentified = new CastDevice[] {
+        new CastDevice ("other", "Kitchen", "10.0.0.1", 8009, "Google Home")
+    };
+    assert (CastDevice.list_signature (plain) != CastDevice.list_signature (reidentified));
+
+    var renamed = new CastDevice[] {
+        new CastDevice ("id", "Living room", "10.0.0.1", 8009, "Google Home")
+    };
+    assert (CastDevice.list_signature (plain) != CastDevice.list_signature (renamed));
+
+    var moved = new CastDevice[] {
+        new CastDevice ("id", "Kitchen", "10.0.0.2", 8009, "Google Home")
+    };
+    assert (CastDevice.list_signature (plain) != CastDevice.list_signature (moved));
+
+    var reallocated = new CastDevice[] {
+        new CastDevice ("id", "Kitchen", "10.0.0.1", 8010, "Google Home")
+    };
+    assert (CastDevice.list_signature (plain) != CastDevice.list_signature (reallocated));
+
+    var remodelled = new CastDevice[] {
+        new CastDevice ("id", "Kitchen", "10.0.0.1", 8009, "Chromecast")
+    };
+    assert (CastDevice.list_signature (plain) == CastDevice.list_signature (remodelled));
+
+    var added = new CastDevice[] {
+        plain[0], new CastDevice ("id2", "Bedroom", "10.0.0.2", 8009, "Google Home")
+    };
+    assert (CastDevice.list_signature (plain) != CastDevice.list_signature (added));
+}
+
 int main (string[] args) {
     Test.init (ref args);
     Test.add_func ("/cast/content_type_default", test_content_type_default);
+    Test.add_func ("/cast/device_signature", test_device_signature_includes_dispatched_fields);
     Test.add_func ("/cast/connection_source_ids_are_unique", test_connection_source_ids_are_unique);
     Test.add_func ("/cast/stop_dispatches_stopped", test_stop_cast_dispatches_stopped);
     Test.add_func ("/cast/close_after_drain_once", test_close_after_drain_emits_closed_once);
@@ -474,7 +509,6 @@ int main (string[] args) {
     Test.add_func ("/cast/media_app_without_media_namespace", test_media_app_from_json_without_media_namespace);
     Test.add_func ("/cast/media_app_empty", test_media_app_from_json_empty);
     Test.add_func ("/cast/media_content_id", test_media_content_id);
-    Test.add_func ("/cast/is_http_url", test_is_http_url);
     Test.add_func ("/cast/media_command_json", test_media_command_json);
     Test.add_func ("/cast/set_volume_json", test_set_volume_json);
     Test.add_func ("/cast/receiver_volume_from_json", test_receiver_volume_from_json);

@@ -43,6 +43,8 @@ public enum Gradio.MessageKind {
     ADD_STATION,
     ADD_LOCAL_STATION,
     UPDATE_LOCAL_STATION,
+    OPEN_STATION_EDITOR,
+    CLOSE_STATION_EDITOR,
     SET_LIBRARY_SORT,
     REFRESH_LIBRARY,
     LIBRARY_REFRESHED,
@@ -176,6 +178,18 @@ public class Gradio.UpdateLocalStationMessage : Gradio.Message {
     public UpdateLocalStationMessage (RadioStation station) { this.station = station; }
 
     public override MessageKind kind { get { return MessageKind.UPDATE_LOCAL_STATION; } }
+}
+
+public class Gradio.OpenStationEditorMessage : Gradio.Message {
+    public RadioStation? station;
+
+    public OpenStationEditorMessage (RadioStation? station) { this.station = station; }
+
+    public override MessageKind kind { get { return MessageKind.OPEN_STATION_EDITOR; } }
+}
+
+public class Gradio.CloseStationEditorMessage : Gradio.Message {
+    public override MessageKind kind { get { return MessageKind.CLOSE_STATION_EDITOR; } }
 }
 
 public class Gradio.SetLibrarySortMessage : Gradio.Message {
@@ -839,6 +853,10 @@ public class Gradio.AppModel {
     public int stream_bitrate = 0;
     public bool details_visible = false;
     public RadioStation? details_station = null;
+    // The station editor is model state so a click can open it reliably even
+    // when the elmish view update coalesces a burst of messages.
+    public bool editor_open = false;
+    public RadioStation? editor_station = null;
     // Transient playback text shown on the player's track line
     // ("Connecting…", "Reconnecting…", error messages).
     public string player_status = "";

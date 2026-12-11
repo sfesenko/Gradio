@@ -66,6 +66,13 @@ namespace Gradio {
             return result;
         }
 
+        // Drag-and-drop reports a position in the visible list, but custom order
+        // is stored ascending. A descending view is reversed, so "after" the
+        // target row means "before" it in the stored order.
+        public static bool drop_after_in_stored_order (bool after, bool descending) {
+            return descending ? !after : after;
+        }
+
         public static GLib.GenericArray<RadioStation> sort_library (
                 GLib.GenericArray<RadioStation> stations, LibrarySortMode mode, bool descending) {
             var result = copy (stations);

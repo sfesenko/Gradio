@@ -19,6 +19,11 @@ other. The layer is GTK-free and lives in `src/cast/`:
   of `Gradio.JsonUtil` with no Gradio dependency, though `CastService` still
   uses Gradio messages.
 
+The model imports `Cast` for that DTO, so the app depends on the cast layer.
+The reverse dependency is limited to `CastService` returning Gradio messages;
+moving those messages into `Cast` is what makes the layer independently
+extractable.
+
 ## Transport rules
 
 - Every `CastConnection` has its own UUID source id. Reusing one id makes the

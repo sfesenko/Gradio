@@ -3,8 +3,6 @@
 namespace Gradio {
 
     public class DetailsPanel : Gtk.Box {
-        public signal void edit_requested (RadioStation station);
-
         private unowned Elmish.Dispatch<Message> dispatch;
         private RadioStation? station;
         private Gtk.Label name_label;
@@ -108,7 +106,7 @@ namespace Gradio {
             edit_button.add_css_class ("pill");
             edit_button.clicked.connect (() => {
                 if (station != null)
-                    edit_requested (station);
+                    dispatch (new OpenStationEditorMessage (station));
             });
             append (edit_button);
 
@@ -126,7 +124,8 @@ namespace Gradio {
 
         public void update (RadioStation? station, AppModel model) {
             this.station = station;
-            sensitive = station != null;
+            // Do not gate the whole panel on the station: the close button is
+            // part of it and must stay usable when the station disappears.
 
             if (station == null) {
                 name_label.label = "";

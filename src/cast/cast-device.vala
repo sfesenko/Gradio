@@ -16,5 +16,18 @@ namespace Cast {
             this.port = port;
             this.model = model;
         }
+
+        // Rows carry the whole device, so a cached row must be rebuilt when any
+        // value dispatched on selection changes. Keep this pure for tests.
+        public static string list_signature (CastDevice[] devices) {
+            var builder = new GLib.StringBuilder ();
+            builder.append_printf ("%u\x1f", devices.length);
+            for (uint i = 0; i < devices.length; i++) {
+                var device = devices[i];
+                builder.append_printf ("%s\x1f%s\x1f%s\x1f%d\x1f",
+                    device.id, device.name, device.host, device.port);
+            }
+            return builder.str;
+        }
     }
 }

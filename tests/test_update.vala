@@ -461,6 +461,29 @@ void test_move_station_noop_does_not_save () {
     assert (commands.save_calls == 0);
 }
 
+void test_move_station_descending_drop_end_to_end () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    model.config.add_station (make_station ("a"));
+    model.config.add_station (make_station ("b"));
+    model.config.add_station (make_station ("c"));
+
+    // The visible custom order is descending (c, b, a). Dropping c after a
+    // in that view means "before a" in the ascending stored order.
+    bool after = StationSort.drop_after_in_stored_order (true, true);
+    assert (!after);
+
+    var cmd = updateModel (new MoveStationMessage ("c", "a", after), model, commands);
+
+    assert (cmd != null);
+    assert (commands.save_calls == 1);
+    assert (model.config.stations.get (0).id == "c");
+    assert (model.config.stations.get (1).id == "a");
+    assert (model.config.stations.get (2).id == "b");
+    assert (StationSort.sort_library (model.config.stations,
+        LibrarySortMode.CUSTOM, true).get (0).id == "b");
+}
+
 void test_library_order_tracks_library_and_sort () {
     var model = make_model ();
     var commands = new RecordingCommands ();
@@ -1380,6 +1403,27 @@ void test_update_local_station_copies_fields () {
     assert (commands.save_calls == 1);
 }
 
+void test_update_local_station_repairs_original_url () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    var existing = new RadioStation ();
+    existing.id = "local-1";
+    existing.is_local = true;
+    existing.name = "Jazz";
+    existing.url = "https://example.test/current";
+    existing.original_url = "https://example.test/stale";
+    model.config.add_station (existing);
+
+    var edited = existing.copy ();
+    var cmd = updateModel (new UpdateLocalStationMessage (edited), model, commands);
+
+    assert (cmd != null);
+    // The editor sends the URL it displays; when it is unchanged, a stale
+    // original_url must still be repaired to match it.
+    assert (existing.original_url == existing.url);
+    assert (commands.save_calls == 1);
+}
+
 void test_update_remote_station_is_rejected () {
     var model = make_model ();
     var commands = new RecordingCommands ();
@@ -1393,6 +1437,140 @@ void test_update_remote_station_is_rejected () {
     assert (cmd == null);
     assert (remote.name == "u1");
     assert (commands.save_calls == 0);
+}
+
+void test_open_station_editor_sets_state () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    var station = make_station ("u1");
+    station.is_local = true;
+    model.config.add_station (station);
+
+    var cmd = updateModel (new OpenStationEditorMessage (station), model, commands);
+
+    assert (cmd == null);
+    assert (model.editor_open);
+    assert (model.editor_station == station);
+}
+
+void test_open_station_editor_resolves_the_config_station () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    var station = make_station ("u1");
+    station.is_local = true;
+    model.config.add_station (station);
+    var stale = station.copy ();
+    stale.name = "Stale";
+
+    var cmd = updateModel (new OpenStationEditorMessage (stale), model, commands);
+
+    assert (cmd == null);
+    assert (model.editor_open);
+    // The dialog must edit the object that save_config will persist, not a
+    // detached copy that could overwrite newer edits.
+    assert (model.editor_station == station);
+    assert (model.editor_station.name == "u1");
+}
+
+void test_open_station_editor_rejects_station_missing_from_config () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    var station = make_station ("u1");
+    station.is_local = true;
+
+    var cmd = updateModel (new OpenStationEditorMessage (station), model, commands);
+
+    assert (cmd == null);
+    assert (!model.editor_open);
+    assert (model.editor_station == null);
+}
+
+void test_open_station_editor_rejects_remote () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    var station = make_station ("u1");
+    model.config.add_station (station);
+
+    var cmd = updateModel (new OpenStationEditorMessage (station), model, commands);
+
+    assert (cmd == null);
+    assert (!model.editor_open);
+    assert (model.editor_station == null);
+}
+
+void test_open_station_editor_for_new_station () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+
+    var cmd = updateModel (new OpenStationEditorMessage (null), model, commands);
+
+    assert (cmd == null);
+    assert (model.editor_open);
+    assert (model.editor_station == null);
+}
+
+void test_open_station_editor_ignores_second_open () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    var first = make_station ("u1");
+    first.is_local = true;
+    var second = make_station ("u2");
+    second.is_local = true;
+    model.config.add_station (first);
+    model.config.add_station (second);
+
+    updateModel (new OpenStationEditorMessage (first), model, commands);
+    var cmd = updateModel (new OpenStationEditorMessage (second), model, commands);
+
+    assert (cmd == null);
+    assert (model.editor_open);
+    assert (model.editor_station == first);
+}
+
+void test_close_station_editor_clears_state () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    model.editor_open = true;
+    model.editor_station = make_station ("u1");
+
+    var cmd = updateModel (new CloseStationEditorMessage (), model, commands);
+
+    assert (cmd == null);
+    assert (!model.editor_open);
+    assert (model.editor_station == null);
+}
+
+void test_remove_station_closes_editor () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    var station = make_station ("u1");
+    station.is_local = true;
+    model.config.add_station (station);
+    model.editor_open = true;
+    model.editor_station = station;
+
+    updateModel (new RemoveStationMessage ("u1"), model, commands);
+
+    assert (!model.editor_open);
+    assert (model.editor_station == null);
+}
+
+void test_remove_other_station_keeps_editor_open () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    var removed = make_station ("u1");
+    removed.is_local = true;
+    var edited = make_station ("u2");
+    edited.is_local = true;
+    model.config.add_station (removed);
+    model.config.add_station (edited);
+    model.editor_open = true;
+    model.editor_station = edited;
+
+    updateModel (new RemoveStationMessage ("u1"), model, commands);
+
+    assert (model.editor_open);
+    assert (model.editor_station == edited);
 }
 
 void test_set_library_sort_saves () {
@@ -2116,6 +2294,8 @@ int main (string[] args) {
     Test.add_func ("/update/remove_station", test_remove_station);
     Test.add_func ("/update/move_station", test_move_station_reorders_and_saves);
     Test.add_func ("/update/move_station_noop", test_move_station_noop_does_not_save);
+    Test.add_func ("/update/move_station_descending",
+        test_move_station_descending_drop_end_to_end);
     Test.add_func ("/update/library_order_tracks", test_library_order_tracks_library_and_sort);
     Test.add_func ("/update/library_order_local_edit", test_library_order_updates_after_local_edit);
     Test.add_func ("/update/vote_starts_command", test_vote_starts_command);
@@ -2183,7 +2363,22 @@ int main (string[] args) {
     Test.add_func ("/update/add_local_station_invalid", test_add_local_station_rejects_invalid);
     Test.add_func ("/update/add_local_station_duplicate", test_add_local_station_rejects_duplicate_url);
     Test.add_func ("/update/update_local_station", test_update_local_station_copies_fields);
+    Test.add_func ("/update/update_local_station_original_url",
+        test_update_local_station_repairs_original_url);
     Test.add_func ("/update/update_remote_station_rejected", test_update_remote_station_is_rejected);
+    Test.add_func ("/update/open_station_editor", test_open_station_editor_sets_state);
+    Test.add_func ("/update/open_station_editor_config_station",
+        test_open_station_editor_resolves_the_config_station);
+    Test.add_func ("/update/open_station_editor_missing_rejected",
+        test_open_station_editor_rejects_station_missing_from_config);
+    Test.add_func ("/update/open_station_editor_remote_rejected",
+        test_open_station_editor_rejects_remote);
+    Test.add_func ("/update/open_station_editor_new", test_open_station_editor_for_new_station);
+    Test.add_func ("/update/open_station_editor_second_open", test_open_station_editor_ignores_second_open);
+    Test.add_func ("/update/close_station_editor", test_close_station_editor_clears_state);
+    Test.add_func ("/update/remove_station_closes_editor", test_remove_station_closes_editor);
+    Test.add_func ("/update/remove_other_station_keeps_editor",
+        test_remove_other_station_keeps_editor_open);
     Test.add_func ("/update/set_library_sort", test_set_library_sort_saves);
     Test.add_func ("/update/refresh_library", test_refresh_library_starts_command);
     Test.add_func ("/update/library_refreshed", test_library_refreshed_updates_remote_and_marks_missing);

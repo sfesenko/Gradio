@@ -11,7 +11,8 @@ meson test -C builddir
 ./builddir/gradio
 ```
 
-Size/ship builds: `meson setup builddir --buildtype=release` then `strip`.
+Size/ship builds: `meson setup builddir --buildtype=release -Db_lto=true`
+then `meson install -C builddir --strip`.
 
 Arch package: `./scripts/build-package.sh`
 

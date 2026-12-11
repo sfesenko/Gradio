@@ -34,6 +34,17 @@ namespace Gradio {
             header.pack_end (save);
             set_titlebar (header);
 
+            // A plain Gtk.Window has no built-in Escape handling; route it
+            // through close() so it uses the same close_request path.
+            var escape = new Gtk.ShortcutController ();
+            escape.add_shortcut (new Gtk.Shortcut (
+                Gtk.ShortcutTrigger.parse_string ("Escape"),
+                new Gtk.CallbackAction (() => {
+                    close ();
+                    return true;
+                })));
+            add_controller (escape);
+
             var grid = new Gtk.Grid () {
                 column_spacing = 12,
                 row_spacing = 8,
@@ -85,6 +96,12 @@ namespace Gradio {
             grid.attach (error_label, 0, 7, 2, 1);
         }
 
+        // The visible dialog may only be reused while it edits the station the
+        // model points at; the view compares this to model.editor_station.
+        public RadioStation? edited_station {
+            get { return station; }
+        }
+
         private void add_row (Gtk.Grid grid, int row, string label_text, Gtk.Widget widget) {
             var label = new Gtk.Label (label_text) {
                 halign = Gtk.Align.END,
@@ -100,8 +117,6 @@ namespace Gradio {
             result.id = station == null ? "" : station.id;
             result.name = name_entry.text;
             result.url = url_entry.text;
-            result.original_url = station != null && station.original_url != ""
-                ? station.original_url : result.url;
             result.homepage = homepage_entry.text;
             result.country = country_entry.text;
             result.state = state_entry.text;

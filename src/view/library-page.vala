@@ -4,8 +4,6 @@ namespace Gradio {
 
     // The library tab: empty state, station list and the details sidebar.
     public class LibraryPage : Gtk.Box {
-        public signal void edit_requested (RadioStation station);
-
         private Gtk.Stack stack;
         private StationList list;
         private Gtk.Revealer details_revealer;
@@ -53,9 +51,6 @@ namespace Gradio {
             stack.add_named (scroll, "list");
 
             details_panel = new DetailsPanel (dispatch);
-            details_panel.edit_requested.connect ((station) => {
-                edit_requested (station);
-            });
             var details_scroll = new Gtk.ScrolledWindow () {
                 child = details_panel,
                 hscrollbar_policy = Gtk.PolicyType.NEVER,

@@ -193,6 +193,10 @@ namespace Gradio {
             }
             was_visible = visible;
             sync_filter_pickers (model);
+            // The page is hidden in the library view; sorting and rebuilding
+            // its lists then is wasted work.
+            if (!visible)
+                return;
 
             discover_popular_list.update (model.discover_popular, model);
             discover_new_list.update (model.discover_new, model);
@@ -201,7 +205,7 @@ namespace Gradio {
                 model.config.search_sort);
             search_list.update (results, model);
 
-            bool discover_mode = visible && model.search_query == "" &&
+            bool discover_mode = model.search_query == "" &&
                 !model.search_active && model.config.search_filters.is_empty ();
             if (discover_mode) {
                 if (model.discover_loading) {

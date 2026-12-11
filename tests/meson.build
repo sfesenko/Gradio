@@ -92,6 +92,12 @@ test_station_validation = executable('test_station_validation',
 )
 test('station-validation', test_station_validation)
 
+test_station_list_state = executable('test_station_list_state',
+  'test_station_list_state.vala',
+  dependencies: [test_deps, lib_core_dep],
+)
+test('station-list-state', test_station_list_state)
+
 test_cast = executable('test_cast',
   'test_cast.vala',
   dependencies: [test_deps, lib_core_dep],
@@ -109,6 +115,12 @@ test_json_util = executable('test_json_util',
   dependencies: [test_deps, lib_core_dep],
 )
 test('json-util', test_json_util)
+
+test_url_util = executable('test_url_util',
+  'test_url_util.vala',
+  dependencies: [test_deps, lib_core_dep],
+)
+test('url-util', test_url_util)
 
 test_cast_util = executable('test_cast_util',
   'test_cast_util.vala',
@@ -133,4 +145,10 @@ test('cast-mdns', test_cast_mdns)
 test('i18n-potfiles',
   find_program('sh'),
   args: [files('../po/check-pot.sh'), '--coverage'],
+)
+
+# src/cast/ must not fall back to the Gradio JSON helpers.
+test('cast-boundary',
+  find_program('sh'),
+  args: [files('check-cast-boundary.sh')],
 )

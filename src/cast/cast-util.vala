@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 namespace Cast {
-    // Cast-internal JSON helpers, separate from Gradio.JsonUtil so the cast
-    // layer can be extracted on its own. CastService still returns Gradio
-    // messages, so the layer is not Gradio-free yet. Keep in sync with
-    // Gradio.JsonUtil (src/model/json-util.vala).
+    // Cast-internal copy of Gradio.JsonUtil: same behaviour without the model
+    // dependency. tests/test_cast_util.vala keeps the two in sync.
     public class Utils {
         public static Json.Object? object_from (string json) {
             var parser = new Json.Parser ();
