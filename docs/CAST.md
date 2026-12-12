@@ -1,8 +1,10 @@
 # Cast support (Google Cast v2)
 
 Casting is a routing target, not a second output: `PlaybackTarget.LOCAL|CAST`
-lives in the model, and `updateModel` stops one transport before starting the
-other. The layer is GTK-free and lives in `src/cast/`:
+lives on `model.player.target`, and `updateModel` stops one transport before
+starting the other. Playback state and its derived flags live in
+`model.player` (`PlayerState`/`PlaybackState`); the cast session itself stays in
+`model.cast`. The layer is GTK-free and lives in `src/cast/`:
 
 - `mdns.vala` — raw mDNS query/parser over `GSocket` (PTR/SRV/TXT/A), no Avahi.
 - `cast-connection.vala` — TLS to port 8009, 4-byte length-prefixed protobuf

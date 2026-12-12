@@ -25,9 +25,9 @@ elmish; the view mutates GTK widgets directly.
 
 | Piece | File | Pure? |
 |---|---|---|
-| `Message` | `src/model/messages.vala`, `src/model/search-messages.vala` | yes |
-| `AppModel` + nested state | `src/model/app-model.vala`, `src/model/cast-state.vala`, `src/model/search-state.vala` | yes |
-| `updateModel` | `src/app-update.vala`, `src/update/search-update.vala` | yes |
+| `Message` | `src/model/messages.vala`, `src/model/*-messages.vala` | yes |
+| `AppModel` + nested state | `src/model/app-model.vala`, `src/model/*-state.vala` | yes |
+| `updateModel` | `src/app-update.vala`, `src/update/*-update.vala` | yes |
 | `Commands` (command factory) | `src/commands.vala` | yes |
 | `ElmishProgram`, `Cmd`, `Sub` | `src/elmish.vala` | yes |
 | `AppRuntime` (IO implementation) | `src/app-runtime.vala` | no (IO) |
@@ -47,7 +47,8 @@ libsoup and GStreamer but still need no display.
 stations), current station, playback state, stream metadata, and details
 selection. Closely coupled state is grouped into small objects where the group
 enforces an invariant: `model.cast` (`CastState`), `model.search`
-(`SearchState`), and `model.discover` (`DiscoverState`). Simple view fields stay
+(`SearchState`), `model.discover` (`DiscoverState`), `model.library`
+(`LibraryState`), and `model.player` (`PlayerState`). Simple view fields stay
 flat on `AppModel`.
 
 - **Stations:** `RadioStation` adds `state`, `is_local`, and `orphaned` to
@@ -57,7 +58,7 @@ flat on `AppModel`.
   `refresh_library` command (`/json/stations/byuuid`). A failed batch discards
   the whole result so stations are not falsely marked orphaned.
 - **Sorting:** `AppConfig` persists library order and sort settings;
-  `AppModel.library_order` caches the sorted view. `config.stations` stays in
+  `model.library.order` caches the sorted view. `config.stations` stays in
   custom order. The cache rebuilds only when the library revision or sort
   settings change.
 - **Runtime:** tests inject a recording `Commands` fake; production uses
@@ -134,22 +135,44 @@ parent's message space (see `src/elmish.vala`).
 ## Feature slices
 
 Large features get their own message, state, update, and test files, but keep
-one central dispatcher and one `MessageKind` enum. Search/discover is the
-reference slice: `search-messages.vala`, `search-state.vala`,
-`update/search-update.vala`, and `test_search_update.vala`. `updateModel` keeps
-the single compiler-checked switch; moved handlers are `internal`, not a second
-dispatch layer. There is no per-feature enum and no per-feature `Message` base.
+one central dispatcher and one `MessageKind` enum:
 
-Handlers take the narrowest command capability they use. Search/discover
-handlers take `SearchCommands` instead of the full `Commands`; `Commands` and
-`AppRuntime` implement every capability, so production wiring stays unchanged
-and the recording fakes keep working. Add a capability interface when a
-feature's handler set stops touching most of `Commands`, not for symmetry.
+| Feature | Messages | State | Update | Tests |
+|---|---|---|---|---|
+| Search/discover | `src/model/search-messages.vala` | `SearchState`, `DiscoverState` | `src/update/search-update.vala` | `tests/test_search_update.vala` |
+| Library | `src/model/library-messages.vala` | `LibraryState` | `src/update/library-update.vala` | `tests/test_library_update.vala`, `tests/test_library_state.vala` |
+| Player | `src/model/player-messages.vala` | `PlayerState` | `src/update/player-update.vala` | `tests/test_player_update.vala`, `tests/test_player_state.vala` |
+| Cast | `src/model/cast-messages.vala` | `CastState` | `src/update/cast-update.vala` | `tests/test_cast_update.vala` |
+| Shell | `src/model/shell-messages.vala` | flat on `AppModel` | `src/update/shell-update.vala` | `tests/test_shell_update.vala` |
 
-Nested state (`CastState`, `SearchState`, `DiscoverState`) is used when it
-prevents illegal field combinations or owns a decision rule (cast reconnect
-policy, discover error gating). Do not nest a group just to shorten
-`AppModel`; simple fields stay flat.
+`updateModel` keeps the single compiler-checked switch; moved handlers are
+`internal`, not a second dispatch layer. There is no per-feature enum and no
+per-feature `Message` base.
+
+Handlers take the narrowest command capability they use. Feature interfaces are
+`LibraryCommands`, `PlayerCommands`, `CastCommands`, `ShellCommands`, and
+`SearchCommands`; shared methods live on small base interfaces
+(`ConfigCommands.save_config`, `FaviconCommands.load_favicons`,
+`SleepCommands.inhibit_sleep`/`release_sleep`, `VolumeCommands.set_volume`).
+`Commands` and `AppRuntime` implement every capability, so production wiring
+stays unchanged and the recording fakes keep working. A handler that calls
+across feature boundaries (routing, recursive `updateModel`, play/stop) keeps
+the full `Commands` type. Add a capability interface when a feature's handler
+set stops touching most of `Commands`, not for symmetry.
+
+Nested state is used when it prevents illegal field combinations or owns a
+decision rule (cast reconnect policy, discover error gating, library sort
+cache, playback transitions). Do not nest a group just to shorten `AppModel`;
+simple fields stay flat.
+
+`PlayerState.state` (`PlaybackState.IDLE|PLAYING|PAUSED|STOPPED|FAILED|RECONNECTING`)
+is the source of truth. `playing`, `playback_stopped`, and `playback_failed`
+are read-only derived flags for MPRIS, the view, and recovery paths;
+production handlers write through `mark_playing`, `mark_paused`,
+`mark_stopped`, `mark_failed`, `note_pipeline_stopped`, and
+`mark_reconnecting`. A reconnecting session keeps an explicit stop visible
+(`STOPPED`) and turns a failure into `STOPPED`; a pipeline that stops on its
+own is a pause unless it was already stopped or failed.
 
 **Do not:** replace messages with MVVM setters/bindings, generate messages or
 add a visitor hierarchy, reintroduce a `default` case in `updateModel`, or
