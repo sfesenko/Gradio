@@ -26,6 +26,12 @@ test_app_config = executable('test_app_config',
 )
 test('app-config', test_app_config)
 
+test_app_model = executable('test_app_model',
+  'test_app_model.vala',
+  dependencies: [test_deps, lib_core_dep],
+)
+test('app-model', test_app_model)
+
 test_http = executable('test_http',
   'test_http.vala',
   dependencies: [test_deps, lib_core_dep],

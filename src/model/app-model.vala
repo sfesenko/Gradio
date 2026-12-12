@@ -154,6 +154,50 @@ public class Gradio.AppModel {
         return path;
     }
 
+    private RadioStation? find_in (GLib.GenericArray<RadioStation> stations, string id) {
+        for (uint i = 0; i < stations.length; i++) {
+            var station = stations.get (i);
+            if (station.id == id)
+                return station;
+        }
+        return null;
+    }
+
+    public RadioStation? find_station (string id) {
+        var found = find_in (this.config.stations, id);
+        if (found != null)
+            return found;
+        found = find_in (this.search_results, id);
+        if (found != null)
+            return found;
+        found = find_in (this.discover_popular, id);
+        if (found != null)
+            return found;
+        return find_in (this.discover_new, id);
+    }
+
+    private void append_unique (GLib.GenericArray<RadioStation> target,
+            GLib.HashTable<string, bool> seen,
+            GLib.GenericArray<RadioStation> source) {
+        for (uint i = 0; i < source.length; i++) {
+            var station = source.get (i);
+            if (seen.contains (station.id))
+                continue;
+            seen.set (station.id, true);
+            target.add (station);
+        }
+    }
+
+    public GLib.GenericArray<RadioStation> searchable_stations () {
+        var result = new GLib.GenericArray<RadioStation> ();
+        var seen = new GLib.HashTable<string, bool> (str_hash, str_equal);
+        append_unique (result, seen, this.config.stations);
+        append_unique (result, seen, this.search_results);
+        append_unique (result, seen, this.discover_popular);
+        append_unique (result, seen, this.discover_new);
+        return result;
+    }
+
     public bool discover_has_results () {
         return discover_popular.length > 0 || discover_new.length > 0;
     }

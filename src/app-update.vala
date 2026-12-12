@@ -16,30 +16,6 @@ private const int MAX_CAST_RECONNECTS = 3;
 // cast that played for a while starts a fresh streak.
 private const int64 CAST_RECONNECT_STREAK_US = 120 * 1000000L;
 
-private RadioStation? find_station (Gradio.AppModel model, string id) {
-    for (uint i = 0; i < model.config.stations.length; i++) {
-        var station = model.config.stations.get (i);
-        if (station.id == id)
-            return station;
-    }
-    for (uint i = 0; i < model.search_results.length; i++) {
-        var station = model.search_results.get (i);
-        if (station.id == id)
-            return station;
-    }
-    for (uint i = 0; i < model.discover_popular.length; i++) {
-        var station = model.discover_popular.get (i);
-        if (station.id == id)
-            return station;
-    }
-    for (uint i = 0; i < model.discover_new.length; i++) {
-        var station = model.discover_new.get (i);
-        if (station.id == id)
-            return station;
-    }
-    return null;
-}
-
 private Elmish.Cmd<Gradio.Message>? begin_discover (Gradio.AppModel model,
         Gradio.Commands commands) {
     model.discover_generation++;
@@ -49,42 +25,6 @@ private Elmish.Cmd<Gradio.Message>? begin_discover (Gradio.AppModel model,
     model.discover_popular = new GLib.GenericArray<RadioStation> ();
     model.discover_new = new GLib.GenericArray<RadioStation> ();
     return commands.discover (model.discover_generation);
-}
-
-private GLib.GenericArray<RadioStation> stations_for_favicons (Gradio.AppModel model) {
-    var result = new GLib.GenericArray<RadioStation> ();
-    var seen = new GLib.HashTable<string, bool> (str_hash, str_equal);
-
-    for (uint i = 0; i < model.config.stations.length; i++) {
-        var station = model.config.stations.get (i);
-        if (seen.contains (station.id))
-            continue;
-        seen.set (station.id, true);
-        result.add (station);
-    }
-    for (uint i = 0; i < model.search_results.length; i++) {
-        var station = model.search_results.get (i);
-        if (seen.contains (station.id))
-            continue;
-        seen.set (station.id, true);
-        result.add (station);
-    }
-    for (uint i = 0; i < model.discover_popular.length; i++) {
-        var station = model.discover_popular.get (i);
-        if (seen.contains (station.id))
-            continue;
-        seen.set (station.id, true);
-        result.add (station);
-    }
-    for (uint i = 0; i < model.discover_new.length; i++) {
-        var station = model.discover_new.get (i);
-        if (seen.contains (station.id))
-            continue;
-        seen.set (station.id, true);
-        result.add (station);
-    }
-
-    return result;
 }
 
 private Elmish.Cmd<Gradio.Message>? stop_and_leave_background (Gradio.AppModel model,
@@ -724,7 +664,7 @@ private Elmish.Cmd<Gradio.Message>? update_library_refreshed (Gradio.Message msg
         var save = commands.save_config ();
         if (refreshed.updated.length > 0)
             return Commands.chain (save,
-                commands.load_favicons (stations_for_favicons (model)));
+                commands.load_favicons (model.searchable_stations ()));
         return save;
     }
     return null;
@@ -1181,14 +1121,14 @@ private Elmish.Cmd<Gradio.Message>? update_player_reconnecting (Gradio.Message m
 }
 
 private Elmish.Cmd<Gradio.Message>? update_request_favicons (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
-    return commands.load_favicons (stations_for_favicons (model));
+    return commands.load_favicons (model.searchable_stations ());
 }
 
 private Elmish.Cmd<Gradio.Message>? update_favicon_loaded (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     var loaded = msg as FaviconLoadedMessage;
     if (loaded == null)
         return null;
-    var station = find_station (model, loaded.station_id);
+    var station = model.find_station (loaded.station_id);
     if (station == null || station.favicon != loaded.url)
         return null;
     model.favicon_sources.set (loaded.station_id, loaded.url);
@@ -1212,7 +1152,7 @@ private Elmish.Cmd<Gradio.Message>? update_clear_favicon_cache (Gradio.Message m
     model.favicon_sources.remove_all ();
     model.status_message = _("Favicon cache cleared");
     return Commands.chain (commands.clear_favicon_cache (),
-        commands.load_favicons (stations_for_favicons (model)));
+        commands.load_favicons (model.searchable_stations ()));
 }
 
 private Elmish.Cmd<Gradio.Message>? update_show_details (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
@@ -1563,7 +1503,7 @@ private Elmish.Cmd<Gradio.Message>? update_vote_station (Gradio.Message msg, Gra
     if (model.voted_ids.contains (vote.station_id) ||
             model.votes_pending.contains (vote.station_id))
         return null;
-    var votable = find_station (model, vote.station_id);
+    var votable = model.find_station (vote.station_id);
     if (votable == null) {
         model.status_message = _("Station not found");
         return null;
@@ -1583,7 +1523,7 @@ private Elmish.Cmd<Gradio.Message>? update_vote_succeeded (Gradio.Message msg, G
         return null;
     model.votes_pending.remove (voted.station_id);
     model.voted_ids.set (voted.station_id, true);
-    var voted_station = find_station (model, voted.station_id);
+    var voted_station = model.find_station (voted.station_id);
     if (voted_station != null) {
         if (voted.station != null)
             voted_station.votes = voted.station.votes;
