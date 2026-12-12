@@ -53,10 +53,26 @@ void test_transitions_and_stopped_preservation () {
     assert (player.state == PlaybackState.PAUSED);
 }
 
+void test_note_pipeline_stopped_preserves_stop_and_failure () {
+    var player = new PlayerState ();
+    player.mark_stopped ();
+    player.note_pipeline_stopped ();
+    assert (player.state == PlaybackState.STOPPED);
+    assert (player.playback_stopped);
+    assert (!player.playback_failed);
+
+    player.mark_failed ();
+    player.note_pipeline_stopped ();
+    assert (player.state == PlaybackState.FAILED);
+    assert (player.playback_stopped);
+    assert (player.playback_failed);
+}
+
 int main (string[] args) {
     GLib.Test.init (ref args);
     GLib.Test.add_func ("/player-state/defaults", test_defaults);
     GLib.Test.add_func ("/player-state/state-flag-matrix", test_state_flag_matrix);
     GLib.Test.add_func ("/player-state/transitions-and-stopped-preservation", test_transitions_and_stopped_preservation);
+    GLib.Test.add_func ("/player-state/note-pipeline-stopped-preserves-stop-and-failure", test_note_pipeline_stopped_preserves_stop_and_failure);
     return GLib.Test.run ();
 }

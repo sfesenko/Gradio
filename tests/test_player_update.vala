@@ -414,7 +414,27 @@ void test_sleep_acquire_async_returns_real_descriptor () {
     assert (!inhibitor.active);
 }
 
+void test_pipeline_stop_message_preserves_stopped_and_failed () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    var station = make_station ("u1");
+    updateModel (new PlayStationMessage (station), model, commands);
+    updateModel (new StopPlaybackMessage (), model, commands);
+    assert (model.player.state == PlaybackState.STOPPED);
+    updateModel (new PlayerStateChangedMessage (false), model, commands);
+    assert (model.player.state == PlaybackState.STOPPED);
+    assert (model.player.playback_stopped);
+
+    updateModel (new PlayStationMessage (station), model, commands);
+    updateModel (new PlayerErrorMessage ("boom"), model, commands);
+    assert (model.player.state == PlaybackState.FAILED);
+    updateModel (new PlayerStateChangedMessage (false), model, commands);
+    assert (model.player.state == PlaybackState.FAILED);
+    assert (model.player.playback_failed);
+}
+
 void register_player_tests () {
+    Test.add_func ("/update/pipeline_stop_preserves_stopped_and_failed", test_pipeline_stop_message_preserves_stopped_and_failed);
     Test.add_func ("/update/player_state_sleep", test_player_state_toggles_sleep);
     Test.add_func ("/update/metadata_after_stop_ignored", test_metadata_after_stop_is_ignored);
     Test.add_func ("/update/sleep_inhibitor_bounded_timeout", test_sleep_inhibitor_bounded_timeout);
