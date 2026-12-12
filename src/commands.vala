@@ -15,6 +15,10 @@ namespace Gradio {
         public abstract Elmish.Cmd<Message>? release_sleep ();
     }
 
+    public interface VolumeCommands : GLib.Object {
+        public abstract Elmish.Cmd<Message>? set_volume (double volume);
+    }
+
     public interface SearchCommands : GLib.Object, ConfigCommands, FaviconCommands {
         public abstract Elmish.Cmd<Message>? search (string query, uint generation);
         public abstract Elmish.Cmd<Message>? discover (uint generation);
@@ -36,8 +40,19 @@ namespace Gradio {
         public abstract Elmish.Cmd<Message>? notify_now_playing (string station_name, string title);
     }
 
+    public interface CastCommands : GLib.Object, ConfigCommands, SleepCommands, VolumeCommands {
+        public abstract Elmish.Cmd<Message>? adopt_cast (string device_id, string host, int port, string url);
+        public abstract Elmish.Cmd<Message>? cast (string device_id, string host, int port, string url);
+        public abstract Elmish.Cmd<Message>? discover_cast ();
+        public abstract Elmish.Cmd<Message>? set_cast_metadata_interval (int seconds);
+        public abstract Elmish.Cmd<Message>? start_cast_metadata (string device_id, string url);
+        public abstract Elmish.Cmd<Message>? stop_cast (string device_id, string host, int port);
+        public abstract Elmish.Cmd<Message>? stop_cast_metadata ();
+        public abstract Elmish.Cmd<Message>? sync_cast (string device_id, string host, int port);
+    }
+
     public class Commands : GLib.Object, ConfigCommands, FaviconCommands, SleepCommands,
-            SearchCommands, LibraryCommands, PlayerCommands {
+            VolumeCommands, SearchCommands, LibraryCommands, PlayerCommands, CastCommands {
         public virtual Elmish.Cmd<Message>? search (string query, uint generation) { return null; }
         public virtual Elmish.Cmd<Message>? play (RadioStation station) { return null; }
         public virtual Elmish.Cmd<Message>? stop () { return null; }

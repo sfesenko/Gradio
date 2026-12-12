@@ -18,5 +18,6 @@ src/app-update.vala
 src/update/search-update.vala
 src/update/library-update.vala
 src/update/player-update.vala
+src/update/cast-update.vala
 src/model/messages.vala
 src/model/station-validation.vala

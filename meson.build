@@ -70,6 +70,7 @@ lib_core_sources = [
   'src/app-update.vala',
   'src/update/library-update.vala',
   'src/update/player-update.vala',
+  'src/update/cast-update.vala',
   'src/update/search-update.vala',
   'src/cast/cast-service.vala',
   'src/cast/mdns.vala',
