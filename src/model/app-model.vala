@@ -23,7 +23,7 @@ public class Gradio.AppModel {
     public CastState cast = new CastState ();
 
     // The cast is the current output and a media session is live or starting.
-    // Stopped/lost/failed casts keep playback_target = CAST for a later
+    // Stopped/lost/failed casts keep player.target = CAST for a later
     // restart, but must not look active. This is not the volume-control gate:
     // volume is pushed only while cast.attached.
     public bool cast_is_active () {

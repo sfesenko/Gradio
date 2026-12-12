@@ -79,6 +79,7 @@ public class Gradio.CastFailedMessage : Gradio.Message {
     public override MessageKind kind { get { return MessageKind.CAST_FAILED; } }
 }
 
+// The socket dropped but the receiver may still be playing: re-probe instead.
 public class Gradio.CastLostMessage : Gradio.Message {
     public string device_id;
     public string error;
@@ -103,6 +104,7 @@ public class Gradio.CastSenderLostMessage : Gradio.Message {
     public override MessageKind kind { get { return MessageKind.CAST_SENDER_LOST; } }
 }
 
+// The receiver's volume, used to mirror changes made on another sender.
 public class Gradio.CastVolumeMessage : Gradio.Message {
     public string device_id;
     public double volume;

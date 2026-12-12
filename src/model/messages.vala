@@ -125,6 +125,3 @@ public enum Gradio.MessageKind {
 public abstract class Gradio.Message {
     public abstract MessageKind kind { get; }
 }
-
-// The socket dropped but the receiver may still be playing: re-probe instead.
-// The receiver's volume, used to mirror changes made on another sender.

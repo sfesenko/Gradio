@@ -3,7 +3,7 @@
 using Cast;
 using Gradio;
 
-private Elmish.Cmd<Gradio.Message>? update_cast_metadata (Gradio.Message msg,
+internal Elmish.Cmd<Gradio.Message>? update_cast_metadata (Gradio.Message msg,
         Gradio.AppModel model, Gradio.PlayerCommands commands) {
     var metadata = msg as CastMetadataMessage;
     if (metadata == null || metadata.device_id != model.cast.device_id)
@@ -22,7 +22,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_metadata (Gradio.Message msg,
 
 // Layer 2 is optional: when enabled, a silent local pipeline reads the
 // casted stream's ICY tags because the receiver exposes no metadata.
-private Elmish.Cmd<Gradio.Message>? start_cast_metadata_if_enabled (
+internal Elmish.Cmd<Gradio.Message>? start_cast_metadata_if_enabled (
         Gradio.AppModel model, Gradio.CastCommands commands) {
     if (!model.config.cast_track_titles || model.player.stream_url == "" ||
             model.cast.device_id == null || model.cast.device_id == "")
@@ -31,7 +31,7 @@ private Elmish.Cmd<Gradio.Message>? start_cast_metadata_if_enabled (
         model.player.stream_url);
 }
 
-private Elmish.Cmd<Gradio.Message>? update_sync_cast_session (
+internal Elmish.Cmd<Gradio.Message>? update_sync_cast_session (
         Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     if (model.cast.device_id == null || model.cast.device_id == "" ||
             model.cast.host == "")
@@ -48,7 +48,7 @@ private Elmish.Cmd<Gradio.Message>? update_sync_cast_session (
     return probe;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_session_detected (
+internal Elmish.Cmd<Gradio.Message>? update_cast_session_detected (
         Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     var detected = msg as CastSessionDetectedMessage;
     if (detected == null || detected.device_id != model.cast.device_id)
@@ -136,7 +136,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_session_detected (
         Commands.chain (adopt, commands.inhibit_sleep ()));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_adopted (
+internal Elmish.Cmd<Gradio.Message>? update_cast_adopted (
         Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var adopted = msg as CastAdoptedMessage;
     if (adopted == null || adopted.device_id != model.cast.device_id)
@@ -172,7 +172,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_adopted (
     return Commands.chain (sleep, metadata);
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_adopt_failed (
+internal Elmish.Cmd<Gradio.Message>? update_cast_adopt_failed (
         Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     var failed = msg as CastAdoptFailedMessage;
     if (failed == null || failed.device_id != model.cast.device_id)
@@ -205,7 +205,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_adopt_failed (
             was_cast ? commands.release_sleep () : null));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_set_cast_track_titles_interval (
+internal Elmish.Cmd<Gradio.Message>? update_set_cast_track_titles_interval (
         Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var set = msg as SetCastTrackTitlesIntervalMessage;
     if (set == null)
@@ -221,7 +221,7 @@ private Elmish.Cmd<Gradio.Message>? update_set_cast_track_titles_interval (
     return save;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_set_cast_keep_on_quit (
+internal Elmish.Cmd<Gradio.Message>? update_set_cast_keep_on_quit (
         Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var set = msg as SetCastKeepOnQuitMessage;
     if (set == null || set.enabled == model.config.cast_keep_on_quit)
@@ -230,7 +230,7 @@ private Elmish.Cmd<Gradio.Message>? update_set_cast_keep_on_quit (
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_set_cast_track_titles (
+internal Elmish.Cmd<Gradio.Message>? update_set_cast_track_titles (
         Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var set = msg as SetCastTrackTitlesMessage;
     if (set == null || set.enabled == model.config.cast_track_titles)
@@ -249,7 +249,7 @@ private Elmish.Cmd<Gradio.Message>? update_set_cast_track_titles (
     return save;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_discover_cast_devices (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_discover_cast_devices (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     // Do not replace a live cast state with DISCOVERING: the results and the
     // failure path would otherwise make an audible session look inactive.
     if (model.cast_is_active () || model.cast.attached)
@@ -259,7 +259,7 @@ private Elmish.Cmd<Gradio.Message>? update_discover_cast_devices (Gradio.Message
     return commands.discover_cast ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_devices_discovered (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_devices_discovered (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var discovered = msg as CastDevicesDiscoveredMessage;
     if (discovered == null)
         return null;
@@ -339,7 +339,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_devices_discovered (Gradio.Messa
     return save;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_discovery_failed (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_discovery_failed (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var failed = msg as CastDiscoveryFailedMessage;
     if (model.cast_is_active () || model.cast.attached)
         return null;
@@ -354,7 +354,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_discovery_failed (Gradio.Message
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_select_cast_device (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_select_cast_device (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var selected = msg as SelectCastDeviceMessage;
     if (selected == null)
         return null;
@@ -379,7 +379,7 @@ private Elmish.Cmd<Gradio.Message>? update_select_cast_device (Gradio.Message ms
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_to_selected (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_to_selected (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     if (model.cast.device_id == null || model.cast.device_id == "") {
         model.cast.status = CastStatus.FAILED;
         model.cast.error = _("Select a device first");
@@ -417,7 +417,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_to_selected (Gradio.Message msg,
                 model.player.stream_url), commands.inhibit_sleep ())));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_started (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_started (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var started = msg as CastStartedMessage;
     if (started == null || started.device_id != model.cast.device_id)
         return null;
@@ -432,7 +432,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_started (Gradio.Message msg, Gra
         start_cast_metadata_if_enabled (model, commands));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_stopped (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_stopped (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     // A stop from an earlier session must not tear down the current one.
     var stopped = msg as CastStoppedMessage;
     if (stopped == null || stopped.device_id != model.cast.device_id)
@@ -469,7 +469,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_stopped (Gradio.Message msg, Gra
     return Commands.chain (save, stop_meta);
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_failed (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_failed (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     // A failure from an earlier session must not clear the current one's state.
     var failed = msg as CastFailedMessage;
     if (failed == null || failed.device_id != model.cast.device_id)
@@ -503,7 +503,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_failed (Gradio.Message msg, Grad
     return stop_meta;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_lost (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_lost (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     var lost = msg as CastLostMessage;
     if (lost == null || model.player.target != PlaybackTarget.CAST ||
             lost.device_id != model.cast.device_id)
@@ -543,7 +543,9 @@ private Elmish.Cmd<Gradio.Message>? update_cast_lost (Gradio.Message msg, Gradio
         commands.release_sleep ());
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_sender_lost (
+// The sender socket dropped, but the receiver may still be playing: probe and
+// re-attach instead of tearing the cast down.
+internal Elmish.Cmd<Gradio.Message>? update_cast_sender_lost (
         Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     var lost = msg as CastSenderLostMessage;
     if (lost == null || model.player.target != PlaybackTarget.CAST ||
@@ -565,7 +567,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_sender_lost (
             model.cast.effective_port ()));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_volume (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_volume (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var volume = msg as CastVolumeMessage;
     if (volume == null || volume.device_id != model.cast.device_id)
         return null;
@@ -586,7 +588,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_volume (Gradio.Message msg, Grad
     return commands.set_volume (level);
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_paused (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_paused (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var paused = msg as CastPausedMessage;
     if (paused == null || model.player.target != PlaybackTarget.CAST ||
             paused.device_id != model.cast.device_id)
@@ -602,7 +604,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_paused (Gradio.Message msg, Grad
     return Commands.chain (stop_meta, commands.release_sleep ());
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_buffering (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_buffering (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     var buffering = msg as CastBufferingMessage;
     if (buffering == null || model.player.target != PlaybackTarget.CAST ||
             buffering.device_id != model.cast.device_id)
@@ -619,7 +621,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_buffering (Gradio.Message msg, G
         start_cast_metadata_if_enabled (model, commands));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_stop_cast (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_stop_cast (Gradio.Message msg, Gradio.AppModel model, Gradio.CastCommands commands) {
     // Nothing reaches the receiver mid-re-attach: a teardown would orphan it.
     if (model.cast.reconnecting)
         return null;

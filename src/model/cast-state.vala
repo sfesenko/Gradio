@@ -33,7 +33,7 @@ namespace Gradio {
         public string pending_label = "";
 
         // The cast is the current output and a media session is live or starting.
-        // Stopped/lost/failed casts keep playback_target = CAST for a later
+        // Stopped/lost/failed casts keep target = CAST for a later
         // restart, but must not look active. This is not the volume-control gate:
         // volume is pushed only while attached.
         public bool is_active () {

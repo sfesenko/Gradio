@@ -2,7 +2,7 @@
 
 using Gradio;
 
-private Elmish.Cmd<Gradio.Message>? stop_and_leave_background (Gradio.AppModel model,
+internal Elmish.Cmd<Gradio.Message>? stop_and_leave_background (Gradio.AppModel model,
         Gradio.Commands commands, Elmish.Cmd<Gradio.Message>? stop_cmd) {
     var release = commands.release_background ();
     var quit = model.window_hidden ? commands.quit_application () : null;
@@ -10,7 +10,7 @@ private Elmish.Cmd<Gradio.Message>? stop_and_leave_background (Gradio.AppModel m
     return Gradio.Commands.chain (stop_cmd, Gradio.Commands.chain (release, quit));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_play_station (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_play_station (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     var play = msg as PlayStationMessage;
     if (play == null)
         return null;
@@ -55,7 +55,7 @@ private Elmish.Cmd<Gradio.Message>? update_play_station (Gradio.Message msg, Gra
             Commands.chain (commands.inhibit_sleep (), report)));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_toggle_play (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_toggle_play (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     // No stream yet (cast mode restored from config, nothing played this
     // session): there is nothing to LOAD, so fall through to the local path,
     // which ignores the toggle while no station is selected.
@@ -130,7 +130,7 @@ private Elmish.Cmd<Gradio.Message>? update_toggle_play (Gradio.Message msg, Grad
         commands.inhibit_sleep ());
 }
 
-private Elmish.Cmd<Gradio.Message>? update_stop_playback (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_stop_playback (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     if (model.cast.reconnecting)
         return null;
     if (model.player.target == PlaybackTarget.CAST &&
@@ -162,7 +162,7 @@ private Elmish.Cmd<Gradio.Message>? update_stop_playback (Gradio.Message msg, Gr
         Commands.chain (commands.stop (), commands.release_sleep ()));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_player_state_changed (Gradio.Message msg, Gradio.AppModel model, Gradio.PlayerCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_player_state_changed (Gradio.Message msg, Gradio.AppModel model, Gradio.PlayerCommands commands) {
     var state = msg as PlayerStateChangedMessage;
     if (state == null)
         return null;
@@ -184,7 +184,7 @@ private Elmish.Cmd<Gradio.Message>? update_player_state_changed (Gradio.Message 
     }
 }
 
-private Elmish.Cmd<Gradio.Message>? update_player_metadata_changed (Gradio.Message msg, Gradio.AppModel model, Gradio.PlayerCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_player_metadata_changed (Gradio.Message msg, Gradio.AppModel model, Gradio.PlayerCommands commands) {
     var metadata = msg as PlayerMetadataChangedMessage;
     // Local player tags describe local output only: the receiver owns the title.
     if (metadata == null || !model.player.playing ||
@@ -194,7 +194,7 @@ private Elmish.Cmd<Gradio.Message>? update_player_metadata_changed (Gradio.Messa
     return apply_stream_metadata (model, commands, metadata.title);
 }
 
-private Elmish.Cmd<Gradio.Message>? apply_stream_metadata (Gradio.AppModel model,
+internal Elmish.Cmd<Gradio.Message>? apply_stream_metadata (Gradio.AppModel model,
         Gradio.PlayerCommands commands, string title) {
     model.player.stream_title = title;
     model.player.track_history = PlaybackLifecycle.push_track_title (
@@ -207,7 +207,7 @@ private Elmish.Cmd<Gradio.Message>? apply_stream_metadata (Gradio.AppModel model
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_player_error (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_player_error (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     var error = msg as PlayerErrorMessage;
     if (error == null)
         return null;
@@ -227,7 +227,7 @@ private Elmish.Cmd<Gradio.Message>? update_player_error (Gradio.Message msg, Gra
     return Commands.chain (release, notify);
 }
 
-private Elmish.Cmd<Gradio.Message>? update_player_reconnecting (Gradio.Message msg, Gradio.AppModel model, Gradio.PlayerCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_player_reconnecting (Gradio.Message msg, Gradio.AppModel model, Gradio.PlayerCommands commands) {
     var reconnecting = msg as PlayerReconnectingMessage;
     if (reconnecting == null)
         return null;
@@ -240,7 +240,7 @@ private Elmish.Cmd<Gradio.Message>? update_player_reconnecting (Gradio.Message m
     return commands.release_sleep ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_play_local (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_play_local (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     // Nothing reaches the receiver mid-re-attach: local playback would double up.
     if (model.cast.reconnecting)
         return null;

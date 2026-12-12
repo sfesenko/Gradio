@@ -235,6 +235,3 @@ private string cast_remote_label (CastSessionDetectedMessage detected) {
         return _("%s is casting (paused)").printf (app);
     return _("%s is casting").printf (app);
 }
-
-// The sender socket dropped, but the receiver may still be playing: probe and
-// re-attach instead of tearing the cast down.

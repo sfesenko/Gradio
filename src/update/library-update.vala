@@ -2,14 +2,14 @@
 
 using Gradio;
 
-private Elmish.Cmd<Gradio.Message>? update_import_stations (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_import_stations (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var import = msg as ImportStationsMessage;
     if (import == null || import.path == "")
         return null;
     return commands.import_stations (import.path);
 }
 
-private Elmish.Cmd<Gradio.Message>? update_stations_imported (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_stations_imported (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var imported = msg as StationsImportedMessage;
     if (imported == null)
         return null;
@@ -25,7 +25,7 @@ private Elmish.Cmd<Gradio.Message>? update_stations_imported (Gradio.Message msg
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_import_failed (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_import_failed (Gradio.Message msg, Gradio.AppModel model) {
     var import_error = msg as ImportFailedMessage;
     if (import_error == null)
         return null;
@@ -33,7 +33,7 @@ private Elmish.Cmd<Gradio.Message>? update_import_failed (Gradio.Message msg, Gr
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_export_stations (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_export_stations (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var export = msg as ExportStationsMessage;
     if (export == null || export.path == "")
         return null;
@@ -43,7 +43,7 @@ private Elmish.Cmd<Gradio.Message>? update_export_stations (Gradio.Message msg, 
     return commands.export_stations (copy, export.path);
 }
 
-private Elmish.Cmd<Gradio.Message>? update_export_succeeded (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_export_succeeded (Gradio.Message msg, Gradio.AppModel model) {
     var exported = msg as ExportSucceededMessage;
     if (exported == null)
         return null;
@@ -51,7 +51,7 @@ private Elmish.Cmd<Gradio.Message>? update_export_succeeded (Gradio.Message msg,
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_export_failed (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_export_failed (Gradio.Message msg, Gradio.AppModel model) {
     var export_error = msg as ExportFailedMessage;
     if (export_error == null)
         return null;
@@ -59,7 +59,7 @@ private Elmish.Cmd<Gradio.Message>? update_export_failed (Gradio.Message msg, Gr
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_export_playlist (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_export_playlist (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var playlist = msg as ExportPlaylistMessage;
     if (playlist == null || playlist.path == "")
         return null;
@@ -69,7 +69,7 @@ private Elmish.Cmd<Gradio.Message>? update_export_playlist (Gradio.Message msg, 
     return commands.export_playlist (playlist_copy, playlist.path);
 }
 
-private Elmish.Cmd<Gradio.Message>? update_add_station (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_add_station (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var add = msg as AddStationMessage;
     if (add == null)
         return null;
@@ -87,7 +87,7 @@ private Elmish.Cmd<Gradio.Message>? update_add_station (Gradio.Message msg, Grad
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_add_local_station (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_add_local_station (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var add_local = msg as AddLocalStationMessage;
     if (add_local == null)
         return null;
@@ -118,7 +118,7 @@ private Elmish.Cmd<Gradio.Message>? update_add_local_station (Gradio.Message msg
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_update_local_station (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_update_local_station (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var update_local = msg as UpdateLocalStationMessage;
     if (update_local == null)
         return null;
@@ -155,7 +155,7 @@ private Elmish.Cmd<Gradio.Message>? update_update_local_station (Gradio.Message 
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_open_station_editor (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_open_station_editor (Gradio.Message msg, Gradio.AppModel model) {
     var open = msg as OpenStationEditorMessage;
     if (open == null)
         return null;
@@ -177,13 +177,13 @@ private Elmish.Cmd<Gradio.Message>? update_open_station_editor (Gradio.Message m
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_close_station_editor (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_close_station_editor (Gradio.Message msg, Gradio.AppModel model) {
     model.editor_open = false;
     model.editor_station = null;
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     var remove = msg as RemoveStationMessage;
     if (remove == null)
         return null;
@@ -245,7 +245,7 @@ private Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, G
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_move_station (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_move_station (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var move = msg as MoveStationMessage;
     if (move == null)
         return null;
@@ -255,7 +255,7 @@ private Elmish.Cmd<Gradio.Message>? update_move_station (Gradio.Message msg, Gra
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_set_library_sort (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_set_library_sort (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var library_sort = msg as SetLibrarySortMessage;
     if (library_sort == null)
         return null;
@@ -267,7 +267,7 @@ private Elmish.Cmd<Gradio.Message>? update_set_library_sort (Gradio.Message msg,
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_refresh_library (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_refresh_library (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var refresh = new GLib.GenericArray<RadioStation> ();
     for (uint i = 0; i < model.config.stations.length; i++) {
         var station = model.config.stations.get (i);
@@ -279,7 +279,7 @@ private Elmish.Cmd<Gradio.Message>? update_refresh_library (Gradio.Message msg, 
     return commands.refresh_library (refresh);
 }
 
-private Elmish.Cmd<Gradio.Message>? update_library_refreshed (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_library_refreshed (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var refreshed = msg as LibraryRefreshedMessage;
     if (refreshed == null)
         return null;
@@ -325,11 +325,11 @@ private Elmish.Cmd<Gradio.Message>? update_library_refreshed (Gradio.Message msg
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_request_favicons (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_request_favicons (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     return commands.load_favicons (model.searchable_stations ());
 }
 
-private Elmish.Cmd<Gradio.Message>? update_favicon_loaded (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_favicon_loaded (Gradio.Message msg, Gradio.AppModel model) {
     var loaded = msg as FaviconLoadedMessage;
     if (loaded == null)
         return null;
@@ -341,7 +341,7 @@ private Elmish.Cmd<Gradio.Message>? update_favicon_loaded (Gradio.Message msg, G
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_favicon_discovered (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_favicon_discovered (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var discovered = msg as FaviconDiscoveredMessage;
     if (discovered == null)
         return null;
@@ -352,7 +352,7 @@ private Elmish.Cmd<Gradio.Message>? update_favicon_discovered (Gradio.Message ms
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_clear_favicon_cache (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_clear_favicon_cache (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     model.library.favicons.remove_all ();
     model.library.favicon_sources.remove_all ();
     model.status_message = _("Favicon cache cleared");
@@ -360,7 +360,7 @@ private Elmish.Cmd<Gradio.Message>? update_clear_favicon_cache (Gradio.Message m
         commands.load_favicons (model.searchable_stations ()));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_vote_station (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_vote_station (Gradio.Message msg, Gradio.AppModel model, Gradio.LibraryCommands commands) {
     var vote = msg as VoteStationMessage;
     if (vote == null || vote.station_id == "")
         return null;
@@ -381,7 +381,7 @@ private Elmish.Cmd<Gradio.Message>? update_vote_station (Gradio.Message msg, Gra
     return commands.vote (vote.station_id);
 }
 
-private Elmish.Cmd<Gradio.Message>? update_vote_succeeded (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_vote_succeeded (Gradio.Message msg, Gradio.AppModel model) {
     var voted = msg as VoteSucceededMessage;
     if (voted == null)
         return null;
@@ -398,7 +398,7 @@ private Elmish.Cmd<Gradio.Message>? update_vote_succeeded (Gradio.Message msg, G
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_vote_failed (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_vote_failed (Gradio.Message msg, Gradio.AppModel model) {
     var vote_error = msg as VoteFailedMessage;
     if (vote_error == null)
         return null;

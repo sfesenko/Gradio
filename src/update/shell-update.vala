@@ -2,7 +2,7 @@
 
 using Gradio;
 
-private Elmish.Cmd<Gradio.Message>? update_set_view (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_set_view (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     var set_view = msg as SetViewMessage;
     if (set_view == null)
         return null;
@@ -29,7 +29,7 @@ private Elmish.Cmd<Gradio.Message>? update_set_view (Gradio.Message msg, Gradio.
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_background_playback (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_background_playback (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     var background = msg as SetBackgroundPlaybackMessage;
     if (background == null || background.enabled == model.config.background_playback)
         return null;
@@ -37,7 +37,7 @@ private Elmish.Cmd<Gradio.Message>? update_background_playback (Gradio.Message m
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_notifications (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_notifications (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     var notifications = msg as SetNotificationsMessage;
     if (notifications == null || notifications.enabled == model.config.notifications_enabled)
         return null;
@@ -45,7 +45,7 @@ private Elmish.Cmd<Gradio.Message>? update_notifications (Gradio.Message msg, Gr
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_cast_loss_action (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_cast_loss_action (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     var action = msg as SetCastLossActionMessage;
     if (action == null || action.action == model.config.cast_loss_action)
         return null;
@@ -53,7 +53,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_loss_action (Gradio.Message msg,
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_resume_playback (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_resume_playback (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     var resume = msg as SetResumePlaybackMessage;
     if (resume == null || resume.enabled == model.config.resume_playback)
         return null;
@@ -61,7 +61,7 @@ private Elmish.Cmd<Gradio.Message>? update_resume_playback (Gradio.Message msg, 
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_show_technical_info (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_show_technical_info (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     var technical = msg as SetShowTechnicalInfoMessage;
     if (technical == null)
         return null;
@@ -69,7 +69,7 @@ private Elmish.Cmd<Gradio.Message>? update_show_technical_info (Gradio.Message m
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_show_status_bar (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_show_status_bar (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     var status_bar = msg as SetShowStatusBarMessage;
     if (status_bar == null || status_bar.enabled == model.config.show_status_bar)
         return null;
@@ -77,7 +77,7 @@ private Elmish.Cmd<Gradio.Message>? update_show_status_bar (Gradio.Message msg, 
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_player_in_header (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_player_in_header (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     var player_in_header = msg as SetPlayerInHeaderMessage;
     if (player_in_header == null ||
             player_in_header.enabled == model.config.player_in_header)
@@ -86,7 +86,7 @@ private Elmish.Cmd<Gradio.Message>? update_player_in_header (Gradio.Message msg,
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_volume (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_volume (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     var volume = msg as SetVolumeMessage;
     if (volume == null)
         return null;
@@ -102,7 +102,7 @@ private Elmish.Cmd<Gradio.Message>? update_volume (Gradio.Message msg, Gradio.Ap
     return Commands.chain (local, commands.set_cast_volume (clamped));
 }
 
-private Elmish.Cmd<Gradio.Message>? update_config_save_failed (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_config_save_failed (Gradio.Message msg, Gradio.AppModel model) {
     var save_error = msg as ConfigSaveFailedMessage;
     if (save_error == null)
         return null;
@@ -110,7 +110,7 @@ private Elmish.Cmd<Gradio.Message>? update_config_save_failed (Gradio.Message ms
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_show_details (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_show_details (Gradio.Message msg, Gradio.AppModel model) {
     var show = msg as ShowDetailsMessage;
     if (show == null)
         return null;
@@ -120,16 +120,16 @@ private Elmish.Cmd<Gradio.Message>? update_show_details (Gradio.Message msg, Gra
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_hide_details (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_hide_details (Gradio.Message msg, Gradio.AppModel model) {
     model.details_visible = false;
     return null;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_restore_last_station (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_restore_last_station (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     return restore_last_station (model, commands);
 }
 
-private Elmish.Cmd<Gradio.Message>? restore_last_station (Gradio.AppModel model,
+internal Elmish.Cmd<Gradio.Message>? restore_last_station (Gradio.AppModel model,
         Gradio.Commands commands) {
     if (!model.config.resume_playback || model.config.last_station_id == "")
         return null;
@@ -145,7 +145,7 @@ private Elmish.Cmd<Gradio.Message>? restore_last_station (Gradio.AppModel model,
     return cmd;
 }
 
-private Elmish.Cmd<Gradio.Message>? update_window_geometry (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_window_geometry (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     var geometry = msg as WindowGeometryChangedMessage;
     if (geometry == null)
         return null;
@@ -160,7 +160,7 @@ private Elmish.Cmd<Gradio.Message>? update_window_geometry (Gradio.Message msg, 
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_set_icon_size (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_set_icon_size (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     var icon_size = msg as SetIconSizeMessage;
     if (icon_size == null)
         return null;
@@ -171,7 +171,7 @@ private Elmish.Cmd<Gradio.Message>? update_set_icon_size (Gradio.Message msg, Gr
     return commands.save_config ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_window_close_requested (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_window_close_requested (Gradio.Message msg, Gradio.AppModel model, Gradio.ShellCommands commands) {
     if (PlaybackLifecycle.should_background_on_close (
             model.config.background_playback, model.player.playing)) {
         model.window_hidden = true;
@@ -181,7 +181,7 @@ private Elmish.Cmd<Gradio.Message>? update_window_close_requested (Gradio.Messag
     return commands.quit_application ();
 }
 
-private Elmish.Cmd<Gradio.Message>? update_window_raised (Gradio.Message msg, Gradio.AppModel model) {
+internal Elmish.Cmd<Gradio.Message>? update_window_raised (Gradio.Message msg, Gradio.AppModel model) {
     model.window_hidden = false;
     return null;
 }
