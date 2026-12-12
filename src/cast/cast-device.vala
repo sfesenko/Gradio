@@ -17,6 +17,17 @@ namespace Cast {
             this.model = model;
         }
 
+        // Index of the device with this id, or -1.
+        public static int index_of (CastDevice[] devices, string id) {
+            if (id == "")
+                return -1;
+            for (uint i = 0; i < devices.length; i++) {
+                if (devices[i].id == id)
+                    return (int) i;
+            }
+            return -1;
+        }
+
         // Rows carry the whole device, so a cached row must be rebuilt when any
         // value dispatched on selection changes. Keep this pure for tests.
         public static string list_signature (CastDevice[] devices) {

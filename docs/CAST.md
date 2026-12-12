@@ -30,12 +30,13 @@ extractable.
   receiver treat a new socket as the same sender and it can drop the older,
   live connection.
 - The receiver pings every 5 s and closes the socket ~5 s after a missed
-  `PONG`. `CastService` answers `PING` immediately and sends its own `PING` on
-  every 5 s tick, including a quiet one, so a late `PONG` can still be
-  solicited. Any parsed inbound frame counts as liveness: a receiver that only
-  pings us is healthy even if it never answers our `PING`. A 10 s
-  quiet window that is still quiet on the next tick is a dropped sender and is
-  re-attached, not a lost cast.
+  `PONG`. `CastService` answers `PING` immediately and starts its own heartbeat
+  right after `CONNECT`, before `LAUNCH`/`LOAD`, then sends a `PING` on every 5 s
+  tick, including a quiet one, so a late `PONG` can still be solicited and a
+  slow handshake cannot idle the socket closed. Any parsed inbound frame counts
+  as liveness: a receiver that only pings us is healthy even if it never answers
+  our `PING`. A 10 s quiet window that is still quiet on the next tick is a
+  dropped sender and is re-attached, not a lost cast.
 - A receiver `CLOSE` ends the virtual connection; the socket normally follows.
   Once a media session is known it is a dropped sender, earlier it fails the
   attempt. The decision is made in one place, `CastService.close_action`, which
@@ -114,8 +115,11 @@ Adoption rules:
 liveness poll, so the now-playing line keeps updating. A poll without
 `media.metadata` never clears the title already shown. An empty `status` array
 after a known player state means the session stopped on another sender and is
-reported as lost. Local player tags never overwrite a cast title: while casting
-the receiver (or the ICY poller) owns the title.
+reported as lost. A generic receiver `ERROR` after media starts only answers one
+rejected request (a `PAUSE`, a stale status poll); the liveness watchdog, not
+that single reply, decides whether the session is gone. Local player tags never
+overwrite a cast title: while casting the receiver (or the ICY poller) owns the
+title.
 
 A dropped sender socket is not a lost cast: the receiver keeps the media
 session playing. The service re-probes the device and re-attaches without a new

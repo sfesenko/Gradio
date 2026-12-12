@@ -12,6 +12,30 @@ void test_content_type_m3u8 () {
         "application/vnd.apple.mpegurl");
 }
 
+void test_content_type_ignores_query_and_fragment () {
+    assert (CastService.content_type_for (
+        "https://example.test/live.m3u8?token=abc") ==
+        "application/vnd.apple.mpegurl");
+    assert (CastService.content_type_for (
+        "https://example.test/stream.aac#x") == "audio/aac");
+    assert (CastService.content_type_for (
+        "https://example.test/stream.M3U8?token=abc") ==
+        "application/vnd.apple.mpegurl");
+}
+
+void test_content_type_other_streams () {
+    assert (CastService.content_type_for ("https://example.test/stream.ogg") ==
+        "audio/ogg");
+    assert (CastService.content_type_for ("https://example.test/stream.opus") ==
+        "audio/ogg");
+    assert (CastService.content_type_for ("https://example.test/stream.flac") ==
+        "audio/flac");
+    assert (CastService.content_type_for ("https://example.test/stream.m4a") ==
+        "audio/mp4");
+    assert (CastService.content_type_for ("https://example.test/stream.wav") ==
+        "audio/wav");
+}
+
 void test_content_type_aac () {
     assert (CastService.content_type_for ("https://example.test/stream.aac") == "audio/aac");
 }
@@ -34,6 +58,18 @@ void test_stop_cast_dispatches_stopped () {
     var stopped = last as CastStoppedMessage;
     assert (stopped != null);
     assert (stopped.device_id == "id-1");
+}
+
+void test_heartbeat_active_covers_handshake () {
+    // Handshake: no media status yet, but the attempt is still alive.
+    assert (CastService.heartbeat_active (true, true, false, false));
+    // Live session.
+    assert (CastService.heartbeat_active (true, true, true, true));
+    // The attempt already resolved without a session.
+    assert (!CastService.heartbeat_active (true, true, false, true));
+    // A stale socket or generation must never keep its timer.
+    assert (!CastService.heartbeat_active (false, true, false, false));
+    assert (!CastService.heartbeat_active (true, false, true, true));
 }
 
 void test_heartbeat_tick () {
@@ -139,6 +175,13 @@ void test_close_action_ignores_finished_attempt () {
     // failure: it must not be reported twice.
     assert (CastService.close_action (false, true) ==
         CastCloseAction.IGNORE);
+}
+
+void test_receiver_error_only_ends_attempt_before_media () {
+    // Before media, the ERROR ends the attempt.
+    assert (CastService.receiver_error_ends_attempt (false));
+    // After media, the watchdog decides.
+    assert (!CastService.receiver_error_ends_attempt (true));
 }
 
 void test_player_transition_playing_starts () {
@@ -463,6 +506,12 @@ void test_device_signature_includes_dispatched_fields () {
         plain[0], new CastDevice ("id2", "Bedroom", "10.0.0.2", 8009, "Google Home")
     };
     assert (CastDevice.list_signature (plain) != CastDevice.list_signature (added));
+
+    // Selection is keyed by id.
+    assert (CastDevice.index_of (plain, "id") == 0);
+    assert (CastDevice.index_of (plain, "other") == -1);
+    assert (CastDevice.index_of (plain, "") == -1);
+    assert (CastDevice.index_of (added, "id2") == 1);
 }
 
 int main (string[] args) {
@@ -473,6 +522,8 @@ int main (string[] args) {
     Test.add_func ("/cast/stop_dispatches_stopped", test_stop_cast_dispatches_stopped);
     Test.add_func ("/cast/close_after_drain_once", test_close_after_drain_emits_closed_once);
     Test.add_func ("/cast/content_type_m3u8", test_content_type_m3u8);
+    Test.add_func ("/cast/content_type_query", test_content_type_ignores_query_and_fragment);
+    Test.add_func ("/cast/content_type_other", test_content_type_other_streams);
     Test.add_func ("/cast/content_type_aac", test_content_type_aac);
     Test.add_func ("/cast/launch_json", test_launch_json);
     Test.add_func ("/cast/load_json", test_load_json);
@@ -489,6 +540,7 @@ int main (string[] args) {
     Test.add_func ("/cast/close_action_adopted_session", test_close_action_adopted_session_is_sender_loss);
     Test.add_func ("/cast/close_action_before_start", test_close_action_before_start_fails_attempt);
     Test.add_func ("/cast/close_action_finished_attempt", test_close_action_ignores_finished_attempt);
+    Test.add_func ("/cast/receiver_error_attempt", test_receiver_error_only_ends_attempt_before_media);
     Test.add_func ("/cast/player_transition_playing", test_player_transition_playing_starts);
     Test.add_func ("/cast/player_transition_idle", test_player_transition_idle_is_lost);
     Test.add_func ("/cast/player_transition_empty_is_lost", test_player_transition_empty_status_is_lost);
@@ -514,6 +566,7 @@ int main (string[] args) {
     Test.add_func ("/cast/receiver_volume_from_json", test_receiver_volume_from_json);
     Test.add_func ("/cast/heartbeat_lost_requires_repeated_miss", test_heartbeat_lost_requires_repeated_miss);
     Test.add_func ("/cast/heartbeat_tick", test_heartbeat_tick);
+    Test.add_func ("/cast/heartbeat_active_handshake", test_heartbeat_active_covers_handshake);
     Test.add_func ("/cast/probe_no_session_on_connection_error", test_probe_reports_no_session_on_connection_error);
     Test.add_func ("/cast/adopt_failure_on_connection_error", test_adopt_reports_failure_on_connection_error);
     return Test.run ();

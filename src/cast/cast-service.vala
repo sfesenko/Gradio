@@ -148,6 +148,10 @@ namespace Cast {
                         var request_id = next_request_id++;
                         device_connection.send_json (CONNECTION_NAMESPACE, "receiver-0",
                             "{\"type\":\"CONNECT\",\"origin\":{},\"userAgent\":\"Gradio/1.0\"}");
+                        // Heartbeat from CONNECT on: LAUNCH/LOAD may outlast
+                        // the idle timeout.
+                        start_heartbeat (dispatch, device_id, device_connection,
+                            generation);
                         device_connection.send_json (RECEIVER_NAMESPACE, "receiver-0",
                             launch_json (request_id));
                     } catch (GLib.Error e) {
@@ -274,6 +278,9 @@ namespace Cast {
                         }
                         device_connection.send_json (CONNECTION_NAMESPACE,
                             "receiver-0", connect_json ());
+                        // Adoption can also outlast one heartbeat interval.
+                        start_heartbeat (dispatch, device_id, device_connection,
+                            generation, state);
                         device_connection.send_json (RECEIVER_NAMESPACE,
                             "receiver-0",
                             "{\"type\":\"GET_STATUS\",\"requestId\":%u}".printf (
@@ -488,8 +495,7 @@ namespace Cast {
                         generation);
                 return;
             }
-            if (type == "LOAD_FAILED" || type == "ERROR" ||
-                    type == "LAUNCH_ERROR") {
+            if (type == "LOAD_FAILED" || type == "LAUNCH_ERROR") {
                 if (started)
                     cast_lost (dispatch, device_id,
                         _("The cast device rejected the stream"), session,
@@ -498,6 +504,16 @@ namespace Cast {
                     fail (dispatch, device_id,
                         _("The cast device rejected the stream"), session,
                         generation);
+                return;
+            }
+            if (type == "ERROR") {
+                // One rejected request is not a lost session; the watchdog decides.
+                if (receiver_error_ends_attempt (started))
+                    fail (dispatch, device_id,
+                        _("The cast device rejected the stream"), session,
+                        generation);
+                else
+                    GLib.debug ("cast: receiver error ignored for the live session");
                 return;
             }
             if (finished)
@@ -722,14 +738,21 @@ namespace Cast {
                     generation);
                 return;
             }
-            if (type == "LOAD_FAILED" || type == "ERROR" ||
-                    type == "LAUNCH_ERROR") {
+            if (type == "LOAD_FAILED" || type == "LAUNCH_ERROR") {
                 if (state.reported && started)
                     cast_lost (dispatch, state.device_id,
                         _("The cast device reported an error"), session,
                         generation);
                 else
                     fail_adopt (dispatch, state, session, generation);
+                return;
+            }
+            if (type == "ERROR") {
+                // Same policy as the live-session path.
+                if (receiver_error_ends_attempt (started))
+                    fail_adopt (dispatch, state, session, generation);
+                else
+                    GLib.debug ("cast: receiver error ignored for the adopted session");
                 return;
             }
             if (!started && type == "RECEIVER_STATUS") {
@@ -775,6 +798,7 @@ namespace Cast {
                 return;
             finished = true;
             clear_timeout ();
+            clear_liveness ();
             close_current_async ();
             GLib.warning ("cast: %s failed: %s", device_id, message);
             dispatch (new CastFailedMessage (device_id, message));
@@ -855,14 +879,21 @@ namespace Cast {
 
         private static void start_heartbeat (
                 Elmish.Dispatch<Gradio.Message> dispatch, string device_id,
-                CastConnection session, uint generation) {
+                CastConnection session, uint generation,
+                CastAdopt? adopt = null) {
             clear_heartbeat ();
             last_pong_us = GLib.get_monotonic_time ();
             heartbeat_misses = 0;
+            // Ping now: the receiver expects a heartbeat right after CONNECT.
+            if (!send_heartbeat_ping (session)) {
+                heartbeat_failed (dispatch, device_id, session, generation,
+                    adopt);
+                return;
+            }
             heartbeat_id = GLib.Timeout.add_seconds (HEARTBEAT_INTERVAL_SECONDS,
                 () => {
-                    if (!started || connection != session ||
-                            generation != session_generation) {
+                    if (!heartbeat_active (connection == session,
+                            generation == session_generation, started, finished)) {
                         heartbeat_id = 0;
                         return false;
                     }
@@ -874,24 +905,45 @@ namespace Cast {
                         heartbeat_id = 0;
                         GLib.debug ("cast: heartbeat timeout: no PONG from %s",
                             device_id);
-                        sender_lost (dispatch, device_id, session, generation);
+                        heartbeat_failed (dispatch, device_id, session,
+                            generation, adopt);
                         return false;
                     }
                     // Ping on every tick, including a quiet window: a late PONG
                     // may still be on its way, and a dead write path surfaces
                     // here as a send error.
-                    try {
-                        session.send_json (HEARTBEAT_NAMESPACE, "receiver-0",
-                            "{\"type\":\"PING\"}");
-                    } catch (GLib.Error e) {
+                    if (!send_heartbeat_ping (session)) {
                         heartbeat_id = 0;
-                        GLib.debug ("cast: heartbeat PING failed: %s",
-                            e.message);
-                        sender_lost (dispatch, device_id, session, generation);
+                        heartbeat_failed (dispatch, device_id, session,
+                            generation, adopt);
                         return false;
                     }
                     return true;
                 });
+        }
+
+        private static bool send_heartbeat_ping (CastConnection session) {
+            try {
+                session.send_json (HEARTBEAT_NAMESPACE, "receiver-0",
+                    "{\"type\":\"PING\"}");
+                return true;
+            } catch (GLib.Error e) {
+                GLib.debug ("cast: heartbeat PING failed: %s", e.message);
+                return false;
+            }
+        }
+
+        // Handshake failure fails the attempt; later it is a dropped sender.
+        private static void heartbeat_failed (
+                Elmish.Dispatch<Gradio.Message> dispatch, string device_id,
+                CastConnection session, uint generation, CastAdopt? adopt) {
+            if (started)
+                sender_lost (dispatch, device_id, session, generation);
+            else if (adopt != null)
+                fail_adopt (dispatch, adopt, session, generation);
+            else
+                fail (dispatch, device_id, _("Device disconnected"), session,
+                    generation);
         }
 
         private static void arm_liveness_watchdog (
@@ -992,6 +1044,11 @@ namespace Cast {
             return CastCloseAction.ATTEMPT_FAILED;
         }
 
+        // Only an ERROR before media starts ends the attempt.
+        public static bool receiver_error_ends_attempt (bool started) {
+            return !started;
+        }
+
         public static bool liveness_expired (int64 last_us, int64 now_us,
                 int64 timeout_us) {
             return now_us - last_us >= timeout_us;
@@ -1004,6 +1061,14 @@ namespace Cast {
             if (!liveness_expired (last_pong_us, now_us, HEARTBEAT_TIMEOUT_US))
                 return false;
             return misses >= HEARTBEAT_MISSES;
+        }
+
+        // Heartbeat spans CONNECT until the attempt fails or the session ends.
+        public static bool heartbeat_active (bool same_session,
+                bool same_generation, bool started, bool finished) {
+            if (!same_session || !same_generation)
+                return false;
+            return started || !finished;
         }
 
         // One heartbeat tick: a quiet window raises the miss count, any liveness
@@ -1282,10 +1347,31 @@ namespace Cast {
         }
 
         public static string content_type_for (string url) {
-            if (url.has_suffix (".m3u8") || url.has_suffix (".m3u"))
+            // Ignore query/fragment so they cannot hide the extension.
+            var path = url;
+            int query = path.index_of_char ('?');
+            if (query >= 0)
+                path = path[0:query];
+            int fragment = path.index_of_char ('#');
+            if (fragment >= 0)
+                path = path[0:fragment];
+            path = path.down ();
+            if (path.has_suffix (".m3u8") || path.has_suffix (".m3u"))
                 return "application/vnd.apple.mpegurl";
-            if (url.has_suffix (".aac"))
+            if (path.has_suffix (".aac") || path.has_suffix (".aacp"))
                 return "audio/aac";
+            if (path.has_suffix (".ogg") || path.has_suffix (".oga") ||
+                    path.has_suffix (".opus"))
+                return "audio/ogg";
+            if (path.has_suffix (".flac"))
+                return "audio/flac";
+            if (path.has_suffix (".mp4") || path.has_suffix (".m4a") ||
+                    path.has_suffix (".m4b"))
+                return "audio/mp4";
+            if (path.has_suffix (".wav"))
+                return "audio/wav";
+            if (path.has_suffix (".webm"))
+                return "audio/webm";
             return "audio/mpeg";
         }
 

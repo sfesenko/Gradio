@@ -709,6 +709,7 @@ void test_remove_current_station () {
     var station = make_station ("u1");
     model.config.add_station (station);
     model.current_station = station;
+    model.current_stream_url = station.url;
     model.playing = true;
     model.details_visible = true;
     model.details_station = station;
@@ -716,6 +717,7 @@ void test_remove_current_station () {
     var cmd = updateModel (new RemoveStationMessage ("u1"), model, commands);
     assert (cmd != null);
     assert (model.current_station == null);
+    assert (model.current_stream_url == "");
     assert (model.playing == false);
     assert (model.details_visible == false);
     assert (model.details_station == null);
@@ -2594,6 +2596,26 @@ void test_cast_devices_discovered_preserves_playing () {
     assert (model.cast_status == CastStatus.PLAYING);
 }
 
+void test_cast_devices_discovered_refreshes_selected_address () {
+    // A DHCP change only shows up in discovery.
+    var model = make_model ();
+    var commands = new CastRecordingCommands ();
+    prepare_cast_model (model);
+    model.cast_device_host = "10.0.0.1";
+    model.config.cast_host = "10.0.0.1";
+    var devices = new CastDevice[] {
+        new CastDevice ("id-1", "Kitchen", "10.0.0.2", 8010, "Google Home")
+    };
+    var cmd = updateModel (new CastDevicesDiscoveredMessage (devices), model,
+        commands);
+    assert (cmd != null);
+    assert (model.cast_device_host == "10.0.0.2");
+    assert (model.cast_port == 8010);
+    assert (model.config.cast_host == "10.0.0.2");
+    assert (model.config.cast_port == 8010);
+    assert (commands.save_calls == 1);
+}
+
 void test_cast_discovery_failed () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
@@ -2634,6 +2656,20 @@ void test_cast_to_selected_starts_command () {
     assert (model.cast_pending_label == "");
     assert (commands.save_calls >= 1);
     assert (commands.inhibit_sleep_calls == 1);
+}
+
+void test_cast_to_selected_clears_pending_auto_resume () {
+    // A user cast cancels the startup resume retry.
+    var model = make_model ();
+    var commands = new CastRecordingCommands ();
+    prepare_cast_model (model);
+    model.current_stream_url = "https://example.test/stream";
+    model.cast_resume_pending = true;
+    model.cast_retry_on_discovery = true;
+    updateModel (new CastToSelectedMessage (), model, commands);
+    assert (commands.cast_calls == 1);
+    assert (!model.cast_resume_pending);
+    assert (!model.cast_retry_on_discovery);
 }
 
 void test_cast_to_selected_requires_device () {
@@ -2977,6 +3013,19 @@ void test_play_station_cast_target_uses_cast_command () {
     assert (model.current_stream_url == "https://example.test/u1");
 }
 
+void test_play_station_cast_clears_pending_auto_resume () {
+    // A click cancels the in-flight resume retry.
+    var model = make_model ();
+    var commands = new CastRecordingCommands ();
+    prepare_cast_model (model);
+    model.cast_resume_pending = true;
+    model.cast_retry_on_discovery = true;
+    updateModel (new PlayStationMessage (make_station ("u1")), model, commands);
+    assert (commands.cast_calls == 1);
+    assert (!model.cast_resume_pending);
+    assert (!model.cast_retry_on_discovery);
+}
+
 void test_stop_playback_cast_target_stops_cast () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
@@ -3156,10 +3205,13 @@ void test_cast_paused_marks_paused () {
     model.playback_target = PlaybackTarget.CAST;
     model.cast_status = CastStatus.PLAYING;
     model.playing = true;
+    model.cast_resume_pending = true;
     updateModel (new CastPausedMessage ("id-1"), model, commands);
     assert (model.cast_status == CastStatus.PAUSED);
     assert (!model.playing);
     assert (!model.playback_stopped);
+    // A paused session ends the resume attempt.
+    assert (!model.cast_resume_pending);
     assert (commands.release_sleep_calls == 1);
 }
 
@@ -3320,6 +3372,47 @@ void test_cast_sync_restores_local_immediately () {
     updateModel (new CastSessionDetectedMessage ("id-1", "", "", "", ""),
         model, commands);
     assert (commands.play_calls == 1);
+    assert (commands.cast_calls == 0);
+}
+
+void test_cast_detected_no_session_after_stop_does_not_restore () {
+    // A probe resolving after a stop must not restart playback.
+    var model = make_model ();
+    var commands = new CastRecordingCommands ();
+    prepare_cast_model (model);
+    model.playback_target = PlaybackTarget.LOCAL;
+    model.config.cast_mode = false;
+    model.config.resume_playback = true;
+    var station = make_station ("s1");
+    model.config.add_station (station);
+    model.config.last_station_id = "s1";
+    model.current_station = station;
+    model.current_stream_url = station.url;
+    model.playback_stopped = true;
+    updateModel (new CastSessionDetectedMessage ("id-1", "", "", "", ""),
+        model, commands);
+    assert (commands.play_calls == 0);
+    assert (commands.cast_calls == 0);
+    assert (!model.playing);
+}
+
+void test_cast_detected_no_session_after_pause_does_not_restore () {
+    // A paused stream must not be restarted by the probe.
+    var model = make_model ();
+    var commands = new CastRecordingCommands ();
+    prepare_cast_model (model);
+    model.playback_target = PlaybackTarget.LOCAL;
+    model.config.cast_mode = false;
+    model.config.resume_playback = true;
+    var station = make_station ("s1");
+    model.config.add_station (station);
+    model.config.last_station_id = "s1";
+    model.current_station = station;
+    model.current_stream_url = station.url;
+    model.playing = false;
+    updateModel (new CastSessionDetectedMessage ("id-1", "", "", "", ""),
+        model, commands);
+    assert (commands.play_calls == 0);
     assert (commands.cast_calls == 0);
 }
 
@@ -4515,6 +4608,8 @@ void register_cast_tests () {
     Test.add_func ("/update/cast/is_active", test_cast_active_only_for_live_states);
     Test.add_func ("/update/cast/sync_starts_probe", test_cast_sync_starts_probe);
     Test.add_func ("/update/cast/sync_restores_local", test_cast_sync_restores_local_immediately);
+    Test.add_func ("/update/cast/detected_no_session_after_stop", test_cast_detected_no_session_after_stop_does_not_restore);
+    Test.add_func ("/update/cast/detected_no_session_after_pause", test_cast_detected_no_session_after_pause_does_not_restore);
     Test.add_func ("/update/cast/detected_adopts_known_station", test_cast_detected_adopts_known_station);
     Test.add_func ("/update/cast/detected_adds_missing_station", test_cast_detected_adds_missing_station);
     Test.add_func ("/update/cast/detected_adopts_when_not_casting_yet", test_cast_detected_adopts_when_not_casting_yet);
@@ -4560,9 +4655,11 @@ void register_cast_tests () {
     Test.add_func ("/update/cast/discover", test_cast_discover_starts_command);
     Test.add_func ("/update/cast/discovered", test_cast_devices_discovered);
     Test.add_func ("/update/cast/discovered_preserves_playing", test_cast_devices_discovered_preserves_playing);
+    Test.add_func ("/update/cast/discovered_refreshes_address", test_cast_devices_discovered_refreshes_selected_address);
     Test.add_func ("/update/cast/discovery_failed", test_cast_discovery_failed);
     Test.add_func ("/update/cast/select", test_select_cast_device);
     Test.add_func ("/update/cast/to_selected", test_cast_to_selected_starts_command);
+    Test.add_func ("/update/cast/to_selected_clears_pending", test_cast_to_selected_clears_pending_auto_resume);
     Test.add_func ("/update/cast/to_selected_no_device", test_cast_to_selected_requires_device);
     Test.add_func ("/update/cast/to_selected_no_stream", test_cast_to_selected_requires_stream);
     Test.add_func ("/update/cast/started", test_cast_started_marks_playing);
@@ -4627,6 +4724,7 @@ void register_cast_tests () {
     Test.add_func ("/update/cast/play_local", test_play_local_switches_target);
     Test.add_func ("/update/cast/play_station_sets_url", test_play_station_sets_stream_url);
     Test.add_func ("/update/cast/play_station_cast", test_play_station_cast_target_uses_cast_command);
+    Test.add_func ("/update/cast/play_station_cast_clears_pending", test_play_station_cast_clears_pending_auto_resume);
     Test.add_func ("/update/cast/stop_playback_cast", test_stop_playback_cast_target_stops_cast);
     Test.add_func ("/update/cast/stop_playback_ignored_while_reconnecting", test_stop_playback_ignored_while_reconnecting);
 }

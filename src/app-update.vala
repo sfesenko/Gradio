@@ -623,6 +623,7 @@ private Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, G
 
     if (was_current) {
         model.current_station = null;
+        model.current_stream_url = "";
         model.playing = false;
         model.stream_title = "";
         model.stream_bitrate = 0;
@@ -935,6 +936,9 @@ private Elmish.Cmd<Gradio.Message>? update_play_station (Gradio.Message msg, Gra
         model.cast_device_volume = -1.0;
         model.cast_remote_label = "";
         model.cast_pending_label = "";
+        // User action wins over a pending auto-resume.
+        model.cast_resume_pending = false;
+        model.cast_retry_on_discovery = false;
         return Commands.chain (commands.stop_cast_metadata (),
             Commands.chain (commands.save_config (),
                 Commands.chain (commands.stop (),
@@ -1005,6 +1009,9 @@ private Elmish.Cmd<Gradio.Message>? update_toggle_play (Gradio.Message msg, Grad
         model.cast_status = CastStatus.CONNECTING;
         model.cast_device_volume = -1.0;
         model.config.cast_mode = true;
+        // User action wins over a pending auto-resume.
+        model.cast_resume_pending = false;
+        model.cast_retry_on_discovery = false;
         return Commands.chain (commands.save_config (),
             Commands.chain (commands.cast (model.cast_device_id,
                 cast_host_for (model), cast_port_for (model),
@@ -1237,11 +1244,13 @@ private Elmish.Cmd<Gradio.Message>? restore_last_station (Gradio.AppModel model,
     var last_station = model.config.find_station (model.config.last_station_id);
     if (last_station == null)
         return null;
-    if (model.playback_target == PlaybackTarget.CAST && model.cast_device_id != null)
-        // The startup probe may adopt a live session; if it finds none, this
-        // flag makes the restore re-cast once.
+    bool resume_cast = model.playback_target == PlaybackTarget.CAST &&
+        model.cast_device_id != null;
+    var cmd = updateModel (new PlayStationMessage (last_station), model, commands);
+    // Set after the update so the play cannot clear the auto-resume flag.
+    if (resume_cast)
         model.cast_resume_pending = true;
-    return updateModel (new PlayStationMessage (last_station), model, commands);
+    return cmd;
 }
 
 private Elmish.Cmd<Gradio.Message>? update_sync_cast_session (
@@ -1285,9 +1294,11 @@ private Elmish.Cmd<Gradio.Message>? update_cast_session_detected (
     }
     if (detected.content_id == "") {
         if (detected.player_state == "") {
-            // Nothing is playing on the device. Do not restart a local
-            // stream that the parallel startup restore already started.
-            if (model.playing || model.cast_attached)
+            // Nothing is playing on the device. Do not restart what the startup
+            // restore already started or the user has since stopped.
+            if (model.playing || model.cast_attached ||
+                    model.current_station != null || model.playback_stopped ||
+                    model.playback_failed)
                 return null;
             return restore_last_station (model, commands);
         }
@@ -1663,7 +1674,29 @@ private Elmish.Cmd<Gradio.Message>? update_cast_devices_discovered (Gradio.Messa
             ? CastStatus.READY : CastStatus.IDLE;
         model.cast_error = "";
     }
-    return null;
+    // Discovery refreshes the saved address after a DHCP change.
+    Elmish.Cmd<Gradio.Message>? save = null;
+    int selected = CastDevice.index_of (model.cast_devices,
+        model.cast_device_id ?? "");
+    if (selected >= 0) {
+        var device = model.cast_devices[selected];
+        int port = device.port > 0 ? device.port : model.cast_port;
+        bool moved = device.host != "" && device.host != model.cast_device_host;
+        bool renamed = device.name != "" &&
+            device.name != (model.cast_device_name ?? "");
+        if (moved || renamed || port != model.cast_port) {
+            model.cast_device_name = device.name != ""
+                ? device.name : model.cast_device_name;
+            model.cast_device_host = device.host != ""
+                ? device.host : model.cast_device_host;
+            model.cast_port = port;
+            model.config.cast_device_name = model.cast_device_name ?? "";
+            model.config.cast_host = model.cast_device_host;
+            model.config.cast_port = model.cast_port;
+            save = commands.save_config ();
+        }
+    }
+    return save;
 }
 
 private Elmish.Cmd<Gradio.Message>? update_cast_discovery_failed (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
@@ -1733,6 +1766,9 @@ private Elmish.Cmd<Gradio.Message>? update_cast_to_selected (Gradio.Message msg,
     model.cast_error = "";
     model.cast_remote_label = "";
     model.cast_pending_label = "";
+    // User action wins over a pending auto-resume.
+    model.cast_resume_pending = false;
+    model.cast_retry_on_discovery = false;
     model.playing = true;
     model.playback_stopped = false;
     model.playback_failed = false;
@@ -1940,6 +1976,8 @@ private Elmish.Cmd<Gradio.Message>? update_cast_paused (Gradio.Message msg, Grad
     model.playing = false;
     model.playback_stopped = false;
     model.player_status = _("Paused on cast device");
+    // A paused session ends the resume attempt: no further discovery retry.
+    model.cast_resume_pending = false;
     var stop_meta = commands.stop_cast_metadata ();
     return Commands.chain (stop_meta, commands.release_sleep ());
 }

@@ -21,7 +21,7 @@ namespace Gradio {
         private Gtk.Button stop_button;
         private Gtk.Button local_button;
         private string device_signature = "";
-        private string selected_device_id = "";
+        private bool updating_selection = false;
         // Keep the model unowned: the view renders from it, it does not own it.
         // Reading it on demand avoids acting on a snapshot that a coalesced
         // update has not refreshed yet.
@@ -74,7 +74,7 @@ namespace Gradio {
                 selection_mode = Gtk.SelectionMode.SINGLE
             };
             device_list.row_selected.connect ((row) => {
-                if (row == null)
+                if (updating_selection || row == null)
                     return;
                 var device = (CastDevice) row.get_data<CastDevice> ("device");
                 if (device != null)
@@ -139,12 +139,15 @@ namespace Gradio {
                     device_list.append (row);
                 }
             }
-            // Device rows carry the device they represent, so a selected row is
-            // only valid while the model points at it. Clear the visual
-            // selection when the model selection changes.
-            if ((model.cast_device_id ?? "") != selected_device_id) {
-                selected_device_id = model.cast_device_id ?? "";
-                device_list.select_row (null);
+            // Mirror the model; suppress the signal for programmatic selection.
+            int selected = CastDevice.index_of (model.cast_devices,
+                model.cast_device_id ?? "");
+            Gtk.ListBoxRow? selected_row = selected >= 0
+                ? device_list.get_row_at_index (selected) : null;
+            if (device_list.get_selected_row () != selected_row) {
+                updating_selection = true;
+                device_list.select_row (selected_row);
+                updating_selection = false;
             }
             switch (model.cast_status) {
                 case CastStatus.IDLE:
