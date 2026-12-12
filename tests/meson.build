@@ -5,6 +5,7 @@ test_deps = [
 test_update = executable('test_update',
   'test_update.vala',
   'test_cast_update.vala',
+  'test_library_update.vala',
   'test_search_update.vala',
   'update_fixtures.vala',
   dependencies: [test_deps, lib_core_dep],

@@ -2,16 +2,31 @@
 
 namespace Gradio {
 
-    public interface SearchCommands : GLib.Object {
+    public interface ConfigCommands : GLib.Object {
+        public abstract Elmish.Cmd<Message>? save_config ();
+    }
+
+    public interface FaviconCommands : GLib.Object {
+        public abstract Elmish.Cmd<Message>? load_favicons (GLib.GenericArray<RadioStation> stations);
+    }
+
+    public interface SearchCommands : GLib.Object, ConfigCommands, FaviconCommands {
         public abstract Elmish.Cmd<Message>? search (string query, uint generation);
         public abstract Elmish.Cmd<Message>? discover (uint generation);
         public abstract Elmish.Cmd<Message>? discover_server ();
         public abstract Elmish.Cmd<Message>? load_filter_options ();
-        public abstract Elmish.Cmd<Message>? load_favicons (GLib.GenericArray<RadioStation> stations);
-        public abstract Elmish.Cmd<Message>? save_config ();
     }
 
-    public class Commands : GLib.Object, SearchCommands {
+    public interface LibraryCommands : GLib.Object, ConfigCommands, FaviconCommands {
+        public abstract Elmish.Cmd<Message>? clear_favicon_cache ();
+        public abstract Elmish.Cmd<Message>? export_playlist (GLib.GenericArray<RadioStation> stations, string path);
+        public abstract Elmish.Cmd<Message>? export_stations (GLib.GenericArray<RadioStation> stations, string path);
+        public abstract Elmish.Cmd<Message>? import_stations (string path);
+        public abstract Elmish.Cmd<Message>? refresh_library (GLib.GenericArray<RadioStation> stations);
+        public abstract Elmish.Cmd<Message>? vote (string station_id);
+    }
+
+    public class Commands : GLib.Object, ConfigCommands, FaviconCommands, SearchCommands, LibraryCommands {
         public virtual Elmish.Cmd<Message>? search (string query, uint generation) { return null; }
         public virtual Elmish.Cmd<Message>? play (RadioStation station) { return null; }
         public virtual Elmish.Cmd<Message>? stop () { return null; }
