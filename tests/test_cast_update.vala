@@ -389,7 +389,7 @@ void test_cast_volume_detached_report_not_duplicate () {
 }
 
 void test_cast_volume_ignored_after_loss () {
-    // WAIT keeps playback_target = CAST after a loss, but no session exists:
+    // WAIT keeps model.player.target = CAST after a loss, but no session exists:
     // a stale receiver report must not overwrite the local volume.
     var model = make_model ();
     var commands = new CastRecordingCommands ();

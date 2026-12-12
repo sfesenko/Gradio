@@ -28,7 +28,9 @@ void test_ensure_order_sorts_and_caches () {
     var library = new LibraryState ();
     library.ensure_order (config);
     assert (library.order.get (0).id == "a");
+    var cached = library.order;
     library.ensure_order (config); // no rebuild
+    assert (library.order == cached);
     assert (library.order.get (0).id == "a");
     library.invalidate ();
     library.ensure_order (config);

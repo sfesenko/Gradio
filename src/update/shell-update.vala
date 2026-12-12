@@ -2,7 +2,7 @@
 
 using Gradio;
 
-internal Elmish.Cmd<Gradio.Message>? update_set_view (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
+internal Elmish.Cmd<Gradio.Message>? update_set_view (Gradio.Message msg, Gradio.AppModel model, Gradio.SearchCommands commands) {
     var set_view = msg as SetViewMessage;
     if (set_view == null)
         return null;

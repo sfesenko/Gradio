@@ -3,6 +3,11 @@
 using Cast;
 using Gradio;
 
+// Receivers quantise the volume (commonly 0.05), so a duplicate report is only
+// an exact repeat. Anything smaller than a step must still count as a change:
+// comparing with a step-sized tolerance would swallow a real one-tap change.
+private const double CAST_VOLUME_REPEAT_EPSILON = 0.001;
+
 internal Elmish.Cmd<Gradio.Message>? update_cast_metadata (Gradio.Message msg,
         Gradio.AppModel model, Gradio.PlayerCommands commands) {
     var metadata = msg as CastMetadataMessage;
@@ -645,4 +650,49 @@ internal Elmish.Cmd<Gradio.Message>? update_stop_cast (Gradio.Message msg, Gradi
             Commands.chain (commands.stop_cast (model.cast.device_id,
                 model.cast.effective_host (), model.cast.effective_port ()),
                 commands.release_sleep ())));
+}
+
+private CastStatus cast_status_for_player_state (string state) {
+    switch (state) {
+        case "PAUSED":
+            return CastStatus.PAUSED;
+        case "BUFFERING":
+            return CastStatus.BUFFERING;
+        default:
+            return CastStatus.PLAYING;
+    }
+}
+
+private RadioStation make_cast_station (CastSessionDetectedMessage detected) {
+    var station = new RadioStation ();
+    station.id = RadioStation.new_local_id ();
+    station.name = detected.title != "" ? detected.title
+        : station_name_for_url (detected.content_id);
+    station.url = detected.content_id;
+    station.original_url = detected.content_id;
+    station.is_local = true;
+    return station;
+}
+
+private string station_name_for_url (string url) {
+    try {
+        var uri = Uri.parse (url, UriFlags.NONE);
+        if (uri != null) {
+            var host = uri.get_host ();
+            var path = uri.get_path ();
+            if (host != "")
+                return path == "" || path == "/" ? host : host + path;
+        }
+    } catch (GLib.Error e) {
+    }
+    return url;
+}
+
+private string cast_remote_label (CastSessionDetectedMessage detected) {
+    var app = detected.app_name != "" ? detected.app_name : _("cast device");
+    if (detected.title != "")
+        return _("%s is casting: %s").printf (app, detected.title);
+    if (detected.player_state == "PAUSED")
+        return _("%s is casting (paused)").printf (app);
+    return _("%s is casting").printf (app);
 }
