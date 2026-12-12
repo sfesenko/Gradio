@@ -181,7 +181,7 @@ void test_cast_devices_discovered_preserves_playing () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     var devices = new CastDevice[] { make_cast_device ("id-1", "Kitchen") };
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.PLAYING;
     updateModel (new CastDevicesDiscoveredMessage (devices), model, commands);
     assert (model.cast.devices.length == 1);
@@ -233,14 +233,14 @@ void test_cast_to_selected_starts_command () {
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
     model.cast.host = "127.0.0.1";
-    model.current_stream_url = "https://example.test/stream";
+    model.player.stream_url = "https://example.test/stream";
     model.cast.device_volume = 0.5;
     var cmd = updateModel (new CastToSelectedMessage (), model, commands);
     assert (cmd != null);
     assert (commands.cast_calls == 1);
     assert (commands.last_cast_device == "id-1");
     assert (commands.last_cast_url == "https://example.test/stream");
-    assert (model.playback_target == PlaybackTarget.CAST);
+    assert (model.player.target == PlaybackTarget.CAST);
     assert (model.cast.status == CastStatus.CONNECTING);
     assert (model.cast.device_volume == -1.0);
     assert (model.config.cast_mode);
@@ -255,7 +255,7 @@ void test_cast_to_selected_clears_pending_auto_resume () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.current_stream_url = "https://example.test/stream";
+    model.player.stream_url = "https://example.test/stream";
     model.cast.resume_pending = true;
     model.cast.retry_on_discovery = true;
     updateModel (new CastToSelectedMessage (), model, commands);
@@ -267,7 +267,7 @@ void test_cast_to_selected_clears_pending_auto_resume () {
 void test_cast_to_selected_requires_device () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.current_stream_url = "https://example.test/stream";
+    model.player.stream_url = "https://example.test/stream";
     var cmd = updateModel (new CastToSelectedMessage (), model, commands);
     assert (cmd == null);
     assert (commands.cast_calls == 0);
@@ -289,17 +289,17 @@ void test_cast_started_marks_playing () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     updateModel (new CastStartedMessage ("id-1"), model, commands);
     assert (model.cast.status == CastStatus.PLAYING);
-    assert (model.playing);
+    assert (model.player.playing);
 }
 
 void test_cast_started_inhibits_sleep () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     var cmd = updateModel (new CastStartedMessage ("id-1"), model, commands);
     assert (cmd != null);
     assert (commands.inhibit_sleep_calls == 1);
@@ -308,18 +308,18 @@ void test_cast_started_inhibits_sleep () {
 void test_local_player_state_ignored_while_casting () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
-    model.playing = true;
+    model.player.target = PlaybackTarget.CAST;
+    model.player.playing = true;
     var cmd = updateModel (new PlayerStateChangedMessage (false), model, commands);
     assert (cmd == null);
-    assert (model.playing);
+    assert (model.player.playing);
     assert (commands.release_sleep_calls == 0);
 }
 
 void test_cast_failed_releases_sleep () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     var cmd = updateModel (new CastFailedMessage ("id-1", "boom"), model, commands);
     assert (cmd != null);
@@ -336,7 +336,7 @@ void test_cast_volume_controls_receiver_while_casting () {
     assert (model.config.volume == 0.4);
     assert (commands.set_cast_volume_calls == 1);
     assert (commands.last_cast_volume == 0.4);
-    model.playback_target = PlaybackTarget.LOCAL;
+    model.player.target = PlaybackTarget.LOCAL;
     updateModel (new SetVolumeMessage (0.6), model, commands);
     assert (commands.set_cast_volume_calls == 1);
 }
@@ -406,34 +406,34 @@ void test_cast_volume_ignored_after_loss () {
 void test_cast_failed_while_local_keeps_playback () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.LOCAL;
+    model.player.target = PlaybackTarget.LOCAL;
     model.cast.device_id = "id-1";
-    model.playing = true;
-    model.playback_stopped = false;
-    model.stream_title = "Local stream";
-    model.stream_bitrate = 128;
-    model.player_status = "Playing";
+    model.player.playing = true;
+    model.player.playback_stopped = false;
+    model.player.stream_title = "Local stream";
+    model.player.stream_bitrate = 128;
+    model.player.status = "Playing";
     updateModel (new CastFailedMessage ("id-1", "boom"), model, commands);
     assert (model.cast.status == CastStatus.FAILED);
     assert (model.cast.error == "boom");
-    assert (model.playing);
-    assert (!model.playback_stopped);
-    assert (model.stream_title == "Local stream");
-    assert (model.stream_bitrate == 128);
-    assert (model.player_status == "Playing");
+    assert (model.player.playing);
+    assert (!model.player.playback_stopped);
+    assert (model.player.stream_title == "Local stream");
+    assert (model.player.stream_bitrate == 128);
+    assert (model.player.status == "Playing");
 }
 
 void test_cast_failed_keeps_cast_target () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.device_volume = 0.5;
     updateModel (new CastFailedMessage ("id-1", "boom"), model, commands);
     assert (model.cast.status == CastStatus.FAILED);
     assert (model.cast.error == "boom");
-    assert (model.playback_target == PlaybackTarget.CAST);
-    assert (!model.playing);
+    assert (model.player.target == PlaybackTarget.CAST);
+    assert (!model.player.playing);
     assert (model.cast.device_volume == -1.0);
     assert (commands.release_sleep_calls == 1);
 }
@@ -441,7 +441,7 @@ void test_cast_failed_keeps_cast_target () {
 void test_cast_failed_autoresume_discovers () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.resume_pending = true;
     var cmd = updateModel (new CastFailedMessage ("id-1", "boom"), model, commands);
@@ -451,16 +451,16 @@ void test_cast_failed_autoresume_discovers () {
     assert (!model.cast.resume_pending);
     assert (model.cast.status == CastStatus.DISCOVERING);
     assert (model.cast.error == "");
-    assert (model.playback_target == PlaybackTarget.CAST);
+    assert (model.player.target == PlaybackTarget.CAST);
 }
 
 void test_cast_devices_discovered_retries_cast () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.host = "old-host";
-    model.current_stream_url = "https://example.test/stream";
+    model.player.stream_url = "https://example.test/stream";
     model.cast.retry_on_discovery = true;
     var devices = new CastDevice[] { make_cast_device ("id-1", "Kitchen") };
     var cmd = updateModel (new CastDevicesDiscoveredMessage (devices), model, commands);
@@ -474,8 +474,8 @@ void test_cast_devices_discovered_retries_cast () {
     // The retry starts playback again: the receiver may already be playing, so
     // the model must not stay in the "stopped" state `update_cast_failed`
     // left behind.
-    assert (model.playing);
-    assert (!model.playback_stopped);
+    assert (model.player.playing);
+    assert (!model.player.playback_stopped);
     assert (commands.save_calls >= 1);
     assert (commands.inhibit_sleep_calls == 1);
 }
@@ -489,7 +489,7 @@ void test_cast_rediscovery_clears_reconnecting () {
     model.cast.status = CastStatus.DISCOVERING;
     model.cast.reconnecting = true;
     model.cast.retry_on_discovery = true;
-    model.current_stream_url = "https://example.test/stream";
+    model.player.stream_url = "https://example.test/stream";
     updateModel (new CastDevicesDiscoveredMessage (
         new CastDevice[] { make_cast_device ("id-1", "Kitchen") }), model,
         commands);
@@ -500,15 +500,15 @@ void test_cast_rediscovery_clears_reconnecting () {
 void test_cast_devices_discovered_not_found_stops () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.retry_on_discovery = true;
     var devices = new CastDevice[] {};
     updateModel (new CastDevicesDiscoveredMessage (devices), model, commands);
     assert (!model.cast.retry_on_discovery);
     assert (model.cast.status == CastStatus.FAILED);
-    assert (!model.playing);
-    assert (model.playback_target == PlaybackTarget.CAST);
+    assert (!model.player.playing);
+    assert (model.player.target == PlaybackTarget.CAST);
     assert (commands.cast_calls == 0);
     assert (commands.release_sleep_calls == 1);
 }
@@ -521,7 +521,7 @@ void test_restore_last_station_in_cast_mode_resumes_cast () {
     model.config.last_station_id = "u1";
     model.config.resume_playback = true;
     model.config.cast_mode = true;
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.host = "127.0.0.1";
     updateModel (new RestoreLastStationMessage (), model, commands);
@@ -539,7 +539,7 @@ void test_stop_cast_returns_command () {
     assert (cmd != null);
     assert (commands.stop_cast_calls == 1);
     assert (commands.last_cast_device == "id-1");
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (!model.config.cast_mode);
     assert (commands.save_calls >= 1);
 }
@@ -549,34 +549,34 @@ void test_stop_cast_clears_playing_state () {
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
     model.cast.host = "127.0.0.1";
-    model.current_station = make_station ("u1");
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.station = make_station ("u1");
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
-    model.stream_title = "Title";
-    model.stream_bitrate = 128;
-    model.player_status = "";
+    model.player.playing = true;
+    model.player.stream_title = "Title";
+    model.player.stream_bitrate = 128;
+    model.player.status = "";
     updateModel (new StopCastMessage (), model, commands);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
-    assert (!model.playing);
-    assert (model.playback_stopped);
+    assert (model.player.target == PlaybackTarget.LOCAL);
+    assert (!model.player.playing);
+    assert (model.player.playback_stopped);
     assert (model.cast.status == CastStatus.STOPPED);
-    assert (model.stream_title == "");
-    assert (model.stream_bitrate == 0);
+    assert (model.player.stream_title == "");
+    assert (model.player.stream_bitrate == 0);
     assert (commands.release_sleep_calls == 1);
 }
 
 void test_play_local_switches_target () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.host = "127.0.0.1";
-    model.current_station = make_station ("u1");
+    model.player.station = make_station ("u1");
     model.config.cast_mode = true;
     var cmd = updateModel (new PlayLocalMessage (), model, commands);
     assert (cmd != null);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (model.cast.status == CastStatus.IDLE);
     assert (!model.config.cast_mode);
     assert (commands.stop_cast_calls == 1);
@@ -588,21 +588,21 @@ void test_play_station_sets_stream_url () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     updateModel (new PlayStationMessage (make_station ("u1")), model, commands);
-    assert (model.current_stream_url == "https://example.test/u1");
+    assert (model.player.stream_url == "https://example.test/u1");
 }
 
 void test_play_station_cast_target_uses_cast_command () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.host = "127.0.0.1";
     var cmd = updateModel (new PlayStationMessage (make_station ("u1")), model, commands);
     assert (cmd != null);
     assert (commands.cast_calls == 1);
     assert (commands.play_calls == 0);
-    assert (model.playing);
-    assert (model.current_stream_url == "https://example.test/u1");
+    assert (model.player.playing);
+    assert (model.player.stream_url == "https://example.test/u1");
 }
 
 void test_play_station_cast_clears_pending_auto_resume () {
@@ -621,17 +621,17 @@ void test_play_station_cast_clears_pending_auto_resume () {
 void test_stop_playback_cast_target_stops_cast () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.host = "127.0.0.1";
-    model.playing = true;
+    model.player.playing = true;
     model.config.cast_mode = true;
     var cmd = updateModel (new StopPlaybackMessage (), model, commands);
     assert (cmd != null);
     assert (commands.stop_cast_calls == 1);
     assert (commands.stop_calls == 0);
-    assert (!model.playing);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (!model.player.playing);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (!model.config.cast_mode);
     assert (commands.save_calls >= 1);
     assert (commands.release_sleep_calls == 1);
@@ -641,31 +641,31 @@ void test_stop_playback_ignored_while_reconnecting () {
     // StopPlayback is the MPRIS/header stop: it cannot reach the device either.
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.host = "127.0.0.1";
-    model.playing = true;
+    model.player.playing = true;
     model.cast.reconnecting = true;
     updateModel (new StopPlaybackMessage (), model, commands);
     assert (model.cast.reconnecting);
-    assert (model.playback_target == PlaybackTarget.CAST);
-    assert (model.playing);
+    assert (model.player.target == PlaybackTarget.CAST);
+    assert (model.player.playing);
     assert (commands.stop_cast_calls == 0);
 }
 
 void test_cast_stopped_returns_local () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
-    model.playing = true;
+    model.player.playing = true;
     model.config.cast_mode = true;
     model.cast.remote_label = "Kitchen is casting";
     model.cast.device_volume = 0.5;
     updateModel (new CastStoppedMessage ("id-1"), model, commands);
     assert (model.cast.status == CastStatus.STOPPED);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
-    assert (!model.playing);
+    assert (model.player.target == PlaybackTarget.LOCAL);
+    assert (!model.player.playing);
     assert (!model.config.cast_mode);
     assert (model.cast.remote_label == "");
     assert (model.cast.device_volume == -1.0);
@@ -678,49 +678,49 @@ void test_cast_stopped_after_play_local_keeps_playing () {
     prepare_cast_model (model);
     var station = make_station ("s1");
     model.config.add_station (station);
-    model.current_station = station;
-    model.current_stream_url = "https://example.test/s1";
-    model.playing = true;
+    model.player.station = station;
+    model.player.stream_url = "https://example.test/s1";
+    model.player.playing = true;
     // PlayLocal starts the local player, then the cast stop arrives.
     updateModel (new PlayLocalMessage (), model, commands);
     updateModel (new CastStoppedMessage ("id-1"), model, commands);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
-    assert (model.playing);
-    assert (!model.playback_stopped);
+    assert (model.player.target == PlaybackTarget.LOCAL);
+    assert (model.player.playing);
+    assert (!model.player.playback_stopped);
 }
 
 void test_cast_stopped_then_toggle_plays_locally () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.host = "127.0.0.1";
-    model.current_station = make_station ("s1");
-    model.current_stream_url = "https://example.test/stream";
+    model.player.station = make_station ("s1");
+    model.player.stream_url = "https://example.test/stream";
     model.config.cast_mode = true;
     updateModel (new CastStoppedMessage ("id-1"), model, commands);
     updateModel (new TogglePlayMessage (), model, commands);
     assert (commands.cast_calls == 0);
     assert (commands.play_calls == 1);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
 }
 
 void test_stop_playback_then_play_plays_locally () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.host = "127.0.0.1";
-    model.current_stream_url = "https://example.test/stream";
-    model.current_station = make_station ("s1");
-    model.playing = true;
+    model.player.stream_url = "https://example.test/stream";
+    model.player.station = make_station ("s1");
+    model.player.playing = true;
     updateModel (new StopPlaybackMessage (), model, commands);
     updateModel (new CastStoppedMessage ("id-1"), model, commands);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     updateModel (new TogglePlayMessage (), model, commands);
     assert (commands.cast_calls == 0);
     assert (commands.play_calls == 1);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
 }
 
 void test_set_cast_loss_action_saves_config () {
@@ -735,19 +735,19 @@ void test_set_cast_loss_action_saves_config () {
 void test_cast_lost_wait_stops_playback () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.current_station = make_station ("u1");
-    model.current_stream_url = "https://example.test/u1";
+    model.player.station = make_station ("u1");
+    model.player.stream_url = "https://example.test/u1";
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
+    model.player.playing = true;
     model.cast.device_volume = 0.5;
     var cmd = updateModel (new CastLostMessage ("id-1", "lost"), model, commands);
     assert (cmd != null);
     assert (model.cast.status == CastStatus.LOST);
-    assert (model.playback_target == PlaybackTarget.CAST);
-    assert (!model.playing);
-    assert (model.playback_stopped);
+    assert (model.player.target == PlaybackTarget.CAST);
+    assert (!model.player.playing);
+    assert (model.player.playback_stopped);
     assert (model.cast.device_volume == -1.0);
     assert (commands.play_calls == 0);
     assert (commands.release_sleep_calls == 1);
@@ -756,20 +756,20 @@ void test_cast_lost_wait_stops_playback () {
 void test_cast_lost_play_local_resumes_here () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.current_station = make_station ("u1");
-    model.current_stream_url = "https://example.test/u1";
+    model.player.station = make_station ("u1");
+    model.player.stream_url = "https://example.test/u1";
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
+    model.player.playing = true;
     model.config.cast_loss_action = CastLossAction.PLAY_LOCAL;
     model.config.cast_mode = true;
     updateModel (new CastLostMessage ("id-1", "lost"), model, commands);
     assert (model.cast.status == CastStatus.LOST);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (!model.config.cast_mode);
-    assert (model.playing);
-    assert (!model.playback_stopped);
+    assert (model.player.playing);
+    assert (!model.player.playback_stopped);
     assert (commands.play_calls == 1);
     assert (commands.release_sleep_calls == 0);
     assert (commands.inhibit_sleep_calls == 1);
@@ -779,13 +779,13 @@ void test_cast_lost_play_local_without_station_stops () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
+    model.player.playing = true;
     model.config.cast_loss_action = CastLossAction.PLAY_LOCAL;
     updateModel (new CastLostMessage ("id-1", "lost"), model, commands);
-    assert (!model.playing);
-    assert (model.playback_stopped);
+    assert (!model.player.playing);
+    assert (model.player.playback_stopped);
     assert (commands.play_calls == 0);
     assert (commands.release_sleep_calls == 1);
 }
@@ -794,14 +794,14 @@ void test_cast_paused_marks_paused () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
+    model.player.playing = true;
     model.cast.resume_pending = true;
     updateModel (new CastPausedMessage ("id-1"), model, commands);
     assert (model.cast.status == CastStatus.PAUSED);
-    assert (!model.playing);
-    assert (!model.playback_stopped);
+    assert (!model.player.playing);
+    assert (!model.player.playback_stopped);
     // A paused session ends the resume attempt.
     assert (!model.cast.resume_pending);
     assert (commands.release_sleep_calls == 1);
@@ -811,21 +811,21 @@ void test_cast_buffering_marks_buffering () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
+    model.player.playing = true;
     updateModel (new CastBufferingMessage ("id-1"), model, commands);
     assert (model.cast.status == CastStatus.BUFFERING);
     assert (model.cast.attached);
-    assert (model.playing);
-    assert (!model.playback_stopped);
+    assert (model.player.playing);
+    assert (!model.player.playback_stopped);
     assert (commands.inhibit_sleep_calls == 1);
 }
 
 void test_cast_toggle_without_stream_ignored () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.device_id = "id-1";
     model.cast.host = "127.0.0.1";
     var cmd = updateModel (new TogglePlayMessage (), model, commands);
@@ -849,7 +849,7 @@ void test_cast_lost_clears_resume_pending () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.resume_pending = true;
     updateModel (new CastLostMessage ("id-1", "lost"), model, commands);
     assert (!model.cast.resume_pending);
@@ -859,7 +859,7 @@ void test_cast_buffering_clears_resume_pending () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.resume_pending = true;
     updateModel (new CastBufferingMessage ("id-1"), model, commands);
     assert (!model.cast.resume_pending);
@@ -869,26 +869,26 @@ void test_cast_paused_ignores_other_device () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
+    model.player.playing = true;
     updateModel (new CastPausedMessage ("id-2"), model, commands);
     assert (model.cast.status == CastStatus.PLAYING);
-    assert (model.playing);
+    assert (model.player.playing);
     assert (commands.release_sleep_calls == 0);
 }
 
 void test_cast_lost_ignores_other_device () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
-    model.current_station = make_station ("u1");
+    model.player.station = make_station ("u1");
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
+    model.player.playing = true;
     updateModel (new CastLostMessage ("id-2", "lost"), model, commands);
     assert (model.cast.status == CastStatus.PLAYING);
-    assert (model.playing);
+    assert (model.player.playing);
     assert (commands.release_sleep_calls == 0);
 }
 
@@ -904,7 +904,7 @@ void test_cast_devices_discovered_preserves_paused () {
 void test_cast_active_only_for_live_states () {
     var model = make_model ();
     assert (!model.cast_is_active ());
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.IDLE;
     assert (!model.cast_is_active ());
     model.cast.status = CastStatus.READY;
@@ -930,7 +930,7 @@ void prepare_cast_model (Gradio.AppModel model) {
     model.cast.device_name = "Kitchen";
     model.cast.host = "127.0.0.1";
     model.cast.port = 8009;
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     model.cast.status = CastStatus.READY;
     model.config.cast_mode = true;
 }
@@ -951,7 +951,7 @@ void test_cast_sync_restores_local_immediately () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playback_target = PlaybackTarget.LOCAL;
+    model.player.target = PlaybackTarget.LOCAL;
     model.config.cast_mode = false;
     model.config.resume_playback = true;
     model.config.add_station (make_station ("s1"));
@@ -972,20 +972,20 @@ void test_cast_detected_no_session_after_stop_does_not_restore () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playback_target = PlaybackTarget.LOCAL;
+    model.player.target = PlaybackTarget.LOCAL;
     model.config.cast_mode = false;
     model.config.resume_playback = true;
     var station = make_station ("s1");
     model.config.add_station (station);
     model.config.last_station_id = "s1";
-    model.current_station = station;
-    model.current_stream_url = station.url;
-    model.playback_stopped = true;
+    model.player.station = station;
+    model.player.stream_url = station.url;
+    model.player.playback_stopped = true;
     updateModel (new CastSessionDetectedMessage ("id-1", "", "", "", ""),
         model, commands);
     assert (commands.play_calls == 0);
     assert (commands.cast_calls == 0);
-    assert (!model.playing);
+    assert (!model.player.playing);
 }
 
 void test_cast_detected_no_session_after_pause_does_not_restore () {
@@ -993,15 +993,15 @@ void test_cast_detected_no_session_after_pause_does_not_restore () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playback_target = PlaybackTarget.LOCAL;
+    model.player.target = PlaybackTarget.LOCAL;
     model.config.cast_mode = false;
     model.config.resume_playback = true;
     var station = make_station ("s1");
     model.config.add_station (station);
     model.config.last_station_id = "s1";
-    model.current_station = station;
-    model.current_stream_url = station.url;
-    model.playing = false;
+    model.player.station = station;
+    model.player.stream_url = station.url;
+    model.player.playing = false;
     updateModel (new CastSessionDetectedMessage ("id-1", "", "", "", ""),
         model, commands);
     assert (commands.play_calls == 0);
@@ -1019,9 +1019,9 @@ void test_cast_detected_adopts_known_station () {
     updateModel (msg, model, commands);
     assert (commands.adopt_cast_calls == 1);
     assert (commands.last_adopt_url == station.url);
-    assert (model.current_station != null && model.current_station.id == "s1");
-    assert (model.current_stream_url == station.url);
-    assert (model.playing);
+    assert (model.player.station != null && model.player.station.id == "s1");
+    assert (model.player.stream_url == station.url);
+    assert (model.player.playing);
     assert (model.cast.status == CastStatus.CONNECTING);
     assert (model.cast.remote_label == "");
 }
@@ -1038,7 +1038,7 @@ void test_cast_detected_adds_missing_station () {
     assert (model.config.stations.get (0).name == "New Station");
     assert (model.config.stations.get (0).is_local);
     assert (commands.adopt_cast_calls == 1);
-    assert (model.current_station == model.config.stations.get (0));
+    assert (model.player.station == model.config.stations.get (0));
 }
 
 void test_cast_detected_adopts_when_not_casting_yet () {
@@ -1047,16 +1047,16 @@ void test_cast_detected_adopts_when_not_casting_yet () {
     prepare_cast_model (model);
     // Last output was local playback, but nothing is playing at startup.
     model.config.cast_mode = false;
-    model.playback_target = PlaybackTarget.LOCAL;
-    model.playing = false;
+    model.player.target = PlaybackTarget.LOCAL;
+    model.player.playing = false;
     var msg = new CastSessionDetectedMessage ("id-1",
         "https://example.test/live", "PLAYING", "Live Station", "");
     updateModel (msg, model, commands);
     assert (commands.adopt_cast_calls == 1);
     assert (commands.last_adopt_url == "https://example.test/live");
     assert (model.config.cast_mode);
-    assert (model.playback_target == PlaybackTarget.CAST);
-    assert (model.playing);
+    assert (model.player.target == PlaybackTarget.CAST);
+    assert (model.player.playing);
     assert (model.cast.remote_label == "");
     assert (model.config.stations.length == 1);
 }
@@ -1066,14 +1066,14 @@ void test_cast_detected_show_only_while_playing_locally () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.config.cast_mode = false;
-    model.playback_target = PlaybackTarget.LOCAL;
-    model.playing = true;
+    model.player.target = PlaybackTarget.LOCAL;
+    model.player.playing = true;
     var msg = new CastSessionDetectedMessage ("id-1",
         "https://example.test/live", "PLAYING", "Live Station", "");
     updateModel (msg, model, commands);
     assert (commands.adopt_cast_calls == 0);
     assert (model.cast.remote_label != "");
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (!model.config.cast_mode);
     // A show-only detection must not add a station to the library.
     assert (model.config.stations.length == 0);
@@ -1084,16 +1084,16 @@ void test_cast_adopt_failed_without_restore_clears_playing () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.config.cast_mode = false;
-    model.playback_target = PlaybackTarget.LOCAL;
+    model.player.target = PlaybackTarget.LOCAL;
     var detected = new CastSessionDetectedMessage ("id-1",
         "https://example.test/live", "PLAYING", "Live Station", "");
     updateModel (detected, model, commands);
     updateModel (new CastAdoptFailedMessage ("id-1"), model, commands);
-    assert (!model.playing);
-    assert (model.playback_stopped);
+    assert (!model.player.playing);
+    assert (model.player.playback_stopped);
     assert (model.cast.status == CastStatus.READY);
     assert (!model.cast.attached);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (!model.config.cast_mode);
     // A detected session must never be re-loaded just because adoption failed.
     assert (commands.cast_calls == 0);
@@ -1110,7 +1110,7 @@ void test_cast_detected_live_without_url_shows_only () {
     assert (commands.cast_calls == 0);
     assert (commands.adopt_cast_calls == 0);
     assert (model.cast.remote_label != "");
-    assert (!model.playing);
+    assert (!model.player.playing);
 }
 
 void test_cast_detected_seeds_stream_title () {
@@ -1120,47 +1120,47 @@ void test_cast_detected_seeds_stream_title () {
     var msg = new CastSessionDetectedMessage ("id-1",
         "https://example.test/live", "PLAYING", "First Track", "");
     updateModel (msg, model, commands);
-    assert (model.stream_title == "First Track");
-    assert (model.last_notified_title == "First Track");
+    assert (model.player.stream_title == "First Track");
+    assert (model.player.last_notified_title == "First Track");
 }
 
 void test_cast_metadata_updates_title () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playing = true;
+    model.player.playing = true;
     model.cast.attached = true;
-    model.current_station = make_station ("u1");
+    model.player.station = make_station ("u1");
     updateModel (new CastMetadataMessage ("id-1", "Track A"), model, commands);
-    assert (model.stream_title == "Track A");
-    assert (model.track_history.length == 1);
+    assert (model.player.stream_title == "Track A");
+    assert (model.player.track_history.length == 1);
     updateModel (new CastMetadataMessage ("id-1", "Track B"), model, commands);
-    assert (model.stream_title == "Track B");
-    assert (model.track_history.length == 2);
+    assert (model.player.stream_title == "Track B");
+    assert (model.player.track_history.length == 2);
     updateModel (new CastMetadataMessage ("id-2", "Track C"), model, commands);
-    assert (model.stream_title == "Track B");
+    assert (model.player.stream_title == "Track B");
 }
 
 void test_cast_metadata_empty_keeps_title () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playing = true;
+    model.player.playing = true;
     model.cast.attached = true;
-    model.current_station = make_station ("u1");
+    model.player.station = make_station ("u1");
     updateModel (new CastMetadataMessage ("id-1", "Track A"), model, commands);
     // A MEDIA_STATUS without media.metadata carries no title: it must not
     // erase the one that is already shown.
     updateModel (new CastMetadataMessage ("id-1", ""), model, commands);
-    assert (model.stream_title == "Track A");
-    assert (model.track_history.length == 1);
+    assert (model.player.stream_title == "Track A");
+    assert (model.player.track_history.length == 1);
 }
 
 void test_cast_started_starts_track_metadata () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.current_stream_url = "https://example.test/live";
+    model.player.stream_url = "https://example.test/live";
     updateModel (new CastStartedMessage ("id-1"), model, commands);
     assert (commands.start_cast_metadata_calls == 1);
     assert (commands.last_metadata_device == "id-1");
@@ -1172,7 +1172,7 @@ void test_cast_started_respects_track_titles_setting () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.config.cast_track_titles = false;
-    model.current_stream_url = "https://example.test/live";
+    model.player.stream_url = "https://example.test/live";
     updateModel (new CastStartedMessage ("id-1"), model, commands);
     assert (commands.start_cast_metadata_calls == 0);
 }
@@ -1181,7 +1181,7 @@ void test_cast_adopted_starts_track_metadata () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.current_stream_url = "https://example.test/live";
+    model.player.stream_url = "https://example.test/live";
     updateModel (new CastAdoptedMessage ("id-1", "PLAYING"), model, commands);
     assert (commands.start_cast_metadata_calls == 1);
 }
@@ -1190,9 +1190,9 @@ void test_cast_paused_stops_track_metadata () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playing = true;
+    model.player.playing = true;
     model.cast.attached = true;
-    model.current_stream_url = "https://example.test/live";
+    model.player.stream_url = "https://example.test/live";
     updateModel (new CastPausedMessage ("id-1"), model, commands);
     assert (commands.stop_cast_metadata_calls == 1);
 }
@@ -1201,8 +1201,8 @@ void test_cast_lost_stops_track_metadata () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playing = true;
-    model.current_stream_url = "https://example.test/live";
+    model.player.playing = true;
+    model.player.stream_url = "https://example.test/live";
     updateModel (new CastLostMessage ("id-1", "lost"), model, commands);
     assert (commands.stop_cast_metadata_calls == 1);
 }
@@ -1212,28 +1212,28 @@ void test_cast_metadata_ignored_when_titles_disabled () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.config.cast_track_titles = false;
-    model.playing = true;
+    model.player.playing = true;
     model.cast.attached = true;
-    model.current_station = make_station ("u1");
+    model.player.station = make_station ("u1");
     updateModel (new CastMetadataMessage ("id-1", "Track A"), model, commands);
-    assert (model.stream_title == "");
+    assert (model.player.stream_title == "");
 }
 
 void test_set_cast_track_titles_disabled_stops_metadata () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playing = true;
+    model.player.playing = true;
     model.cast.attached = true;
-    model.current_stream_url = "https://example.test/live";
-    model.stream_title = "Song";
-    model.last_notified_title = "Song";
+    model.player.stream_url = "https://example.test/live";
+    model.player.stream_title = "Song";
+    model.player.last_notified_title = "Song";
     updateModel (new SetCastTrackTitlesMessage (false), model, commands);
     assert (!model.config.cast_track_titles);
     assert (commands.save_calls == 1);
     assert (commands.stop_cast_metadata_calls == 1);
-    assert (model.stream_title == "");
-    assert (model.last_notified_title == "");
+    assert (model.player.stream_title == "");
+    assert (model.player.last_notified_title == "");
 }
 
 void test_set_cast_track_titles_enabled_starts_metadata () {
@@ -1241,9 +1241,9 @@ void test_set_cast_track_titles_enabled_starts_metadata () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.config.cast_track_titles = false;
-    model.playing = true;
+    model.player.playing = true;
     model.cast.attached = true;
-    model.current_stream_url = "https://example.test/live";
+    model.player.stream_url = "https://example.test/live";
     updateModel (new SetCastTrackTitlesMessage (true), model, commands);
     assert (model.config.cast_track_titles);
     assert (commands.start_cast_metadata_calls == 1);
@@ -1253,9 +1253,9 @@ void test_set_cast_track_titles_interval_applies () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playing = true;
+    model.player.playing = true;
     model.cast.attached = true;
-    model.current_stream_url = "https://example.test/live";
+    model.player.stream_url = "https://example.test/live";
     updateModel (new SetCastTrackTitlesIntervalMessage (30), model, commands);
     assert (model.config.cast_track_titles_interval == 30);
     assert (commands.save_calls == 1);
@@ -1302,7 +1302,7 @@ void test_cast_detected_show_only_without_url () {
     assert (commands.adopt_cast_calls == 0);
     assert (model.config.stations.length == 0);
     assert (model.cast.remote_label != "");
-    assert (!model.playing);
+    assert (!model.player.playing);
 }
 
 void test_cast_detected_no_session_restores () {
@@ -1323,10 +1323,10 @@ void test_cast_adopted_marks_playing () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     updateModel (new CastAdoptedMessage ("id-1", "PLAYING"), model, commands);
     assert (model.cast.status == CastStatus.PLAYING);
-    assert (model.playing);
+    assert (model.player.playing);
     assert (model.cast.attached);
     assert (commands.inhibit_sleep_calls == 1);
 }
@@ -1335,10 +1335,10 @@ void test_cast_adopted_marks_paused () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     model.cast.device_id = "id-1";
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     updateModel (new CastAdoptedMessage ("id-1", "PAUSED"), model, commands);
     assert (model.cast.status == CastStatus.PAUSED);
-    assert (!model.playing);
+    assert (!model.player.playing);
     assert (model.cast.attached);
 }
 
@@ -1348,17 +1348,17 @@ void test_cast_toggle_pauses_attached () {
     prepare_cast_model (model);
     model.cast.attached = true;
     model.cast.status = CastStatus.PLAYING;
-    model.current_stream_url = "https://example.test/s1";
-    model.playing = true;
+    model.player.stream_url = "https://example.test/s1";
+    model.player.playing = true;
     updateModel (new TogglePlayMessage (), model, commands);
     assert (commands.pause_cast_calls == 1);
     assert (commands.stop_cast_calls == 0);
     // The model waits for the device to confirm the pause.
     assert (model.cast.status == CastStatus.PLAYING);
-    assert (model.playing);
+    assert (model.player.playing);
     updateModel (new CastPausedMessage ("id-1"), model, commands);
     assert (model.cast.status == CastStatus.PAUSED);
-    assert (!model.playing);
+    assert (!model.player.playing);
     assert (commands.release_sleep_calls == 1);
 }
 
@@ -1367,12 +1367,12 @@ void test_cast_toggle_stop_not_attached_returns_local () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.cast.attached = false;
-    model.current_stream_url = "https://example.test/s1";
-    model.playing = true;
+    model.player.stream_url = "https://example.test/s1";
+    model.player.playing = true;
     updateModel (new TogglePlayMessage (), model, commands);
     assert (commands.stop_cast_calls == 1);
     assert (commands.pause_cast_calls == 0);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (!model.config.cast_mode);
     assert (commands.save_calls >= 1);
 }
@@ -1383,12 +1383,12 @@ void test_cast_toggle_resumes_attached () {
     prepare_cast_model (model);
     model.cast.attached = true;
     model.cast.device_volume = 0.5;
-    model.current_stream_url = "https://example.test/s1";
-    model.playing = false;
+    model.player.stream_url = "https://example.test/s1";
+    model.player.playing = false;
     updateModel (new TogglePlayMessage (), model, commands);
     assert (commands.resume_cast_calls == 1);
     assert (commands.cast_calls == 0);
-    assert (model.playing);
+    assert (model.player.playing);
     assert (model.cast.status == CastStatus.CONNECTING);
     assert (model.cast.device_volume == -1.0);
 }
@@ -1400,7 +1400,7 @@ void test_cast_lost_clears_attached () {
     model.cast.attached = true;
     updateModel (new CastLostMessage ("id-1", "lost"), model, commands);
     assert (!model.cast.attached);
-    assert (!model.playing);
+    assert (!model.player.playing);
 }
 
 void test_cast_adopt_failed_does_not_restart_stream () {
@@ -1410,16 +1410,16 @@ void test_cast_adopt_failed_does_not_restart_stream () {
     model.config.resume_playback = true;
     model.config.add_station (make_station ("s1"));
     model.config.last_station_id = "s1";
-    model.stream_title = "Remote track";
+    model.player.stream_title = "Remote track";
     updateModel (new CastAdoptFailedMessage ("id-1"), model, commands);
     // Re-loading the last station would restart the stream that is still
     // playing on the device; keep it show-only instead.
     assert (commands.cast_calls == 0);
     assert (model.cast.status == CastStatus.READY);
-    assert (!model.playing);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (!model.player.playing);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (!model.config.cast_mode);
-    assert (model.stream_title == "");
+    assert (model.player.stream_title == "");
     assert (commands.stop_cast_metadata_calls == 1);
 }
 
@@ -1431,7 +1431,7 @@ void test_cast_paused_first_status_attaches () {
     updateModel (new CastPausedMessage ("id-1"), model, commands);
     assert (model.cast.status == CastStatus.PAUSED);
     assert (model.cast.attached);
-    assert (!model.playing);
+    assert (!model.player.playing);
     // The device owns its level: attaching never overwrites it with ours.
     assert (commands.set_cast_volume_calls == 0);
     assert (commands.release_sleep_calls == 1);
@@ -1465,7 +1465,7 @@ void test_cast_adopted_clears_reconnecting () {
     model.cast.status = CastStatus.CONNECTING;
     model.cast.reconnecting = true;
     model.config.cast_track_titles = true;
-    model.current_stream_url = "https://example.test/live";
+    model.player.stream_url = "https://example.test/live";
     updateModel (new CastAdoptedMessage ("id-1", "PLAYING"), model, commands);
     assert (!model.cast.reconnecting);
     assert (model.cast.attached);
@@ -1480,7 +1480,7 @@ void test_cast_to_selected_clears_reconnecting () {
     prepare_cast_model (model);
     model.cast.status = CastStatus.PLAYING;
     model.cast.reconnecting = true;
-    model.current_stream_url = "https://example.test/live";
+    model.player.stream_url = "https://example.test/live";
     updateModel (new CastToSelectedMessage (), model, commands);
     assert (!model.cast.reconnecting);
     assert (model.cast.status == CastStatus.CONNECTING);
@@ -1566,7 +1566,7 @@ void test_cast_volume_ignored_while_local () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playback_target = PlaybackTarget.LOCAL;
+    model.player.target = PlaybackTarget.LOCAL;
     model.cast.status = CastStatus.IDLE;
     model.config.volume = 0.3;
     updateModel (new CastVolumeMessage ("id-1", 0.9), model, commands);
@@ -1594,10 +1594,10 @@ void test_toggle_play_restarts_cast_when_not_reconnecting () {
     prepare_cast_model (model);
     model.cast.status = CastStatus.PLAYING;
     model.cast.attached = false;
-    model.playing = false;
+    model.player.playing = false;
     model.cast.reconnecting = false;
     model.cast.device_volume = 0.5;
-    model.current_stream_url = "https://example.test/live";
+    model.player.stream_url = "https://example.test/live";
     updateModel (new TogglePlayMessage (), model, commands);
     assert (!model.cast.reconnecting);
     assert (model.cast.status == CastStatus.CONNECTING);
@@ -1659,12 +1659,12 @@ void test_toggle_play_ignored_while_reconnecting () {
     model.cast.status = CastStatus.PLAYING;
     model.cast.attached = false;
     model.cast.reconnecting = true;
-    model.playing = true;
+    model.player.playing = true;
     updateModel (new TogglePlayMessage (), model, commands);
     assert (model.cast.reconnecting);
-    assert (model.playback_target == PlaybackTarget.CAST);
+    assert (model.player.target == PlaybackTarget.CAST);
     assert (model.cast.status == CastStatus.PLAYING);
-    assert (model.playing);
+    assert (model.player.playing);
     assert (commands.stop_cast_calls == 0);
     assert (commands.pause_cast_calls == 0);
 }
@@ -1678,14 +1678,14 @@ void test_cast_commands_ignored_while_reconnecting () {
     model.cast.status = CastStatus.PLAYING;
     model.cast.attached = false;
     model.cast.reconnecting = true;
-    model.playing = true;
-    model.current_stream_url = "https://example.test/live";
+    model.player.playing = true;
+    model.player.stream_url = "https://example.test/live";
     updateModel (new StopPlaybackMessage (), model, commands);
     updateModel (new PlayLocalMessage (), model, commands);
     updateModel (new StopCastMessage (), model, commands);
     assert (model.cast.reconnecting);
-    assert (model.playback_target == PlaybackTarget.CAST);
-    assert (model.playing);
+    assert (model.player.target == PlaybackTarget.CAST);
+    assert (model.player.playing);
     assert (commands.stop_cast_calls == 0);
     assert (commands.play_calls == 0);
     assert (commands.stop_calls == 0);
@@ -1699,12 +1699,12 @@ void test_cast_commands_work_after_reconnect () {
     model.cast.status = CastStatus.CONNECTING;
     model.cast.attached = false;
     model.cast.reconnecting = true;
-    model.playing = true;
-    model.current_stream_url = "https://example.test/live";
+    model.player.playing = true;
+    model.player.stream_url = "https://example.test/live";
     updateModel (new CastAdoptedMessage ("id-1", "PLAYING"), model, commands);
     assert (!model.cast.reconnecting);
     updateModel (new StopCastMessage (), model, commands);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (commands.stop_cast_calls == 1);
 }
 
@@ -1715,7 +1715,7 @@ void test_cast_reconnect_adopts_while_connecting () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.cast.status = CastStatus.CONNECTING;
-    model.playing = true;
+    model.player.playing = true;
     model.cast.reconnecting = true;
     updateModel (new CastSessionDetectedMessage ("id-1",
         "https://example.test/live", "PLAYING", "", "Default Media Receiver"),
@@ -1754,7 +1754,7 @@ void test_cast_sender_lost_reattaches () {
     prepare_cast_model (model);
     model.cast.status = CastStatus.PLAYING;
     model.cast.attached = true;
-    model.playing = true;
+    model.player.playing = true;
     model.cast.device_volume = 0.5;
     var cmd = updateModel (new CastSenderLostMessage ("id-1", 0), model, commands);
     assert (cmd != null);
@@ -1765,15 +1765,15 @@ void test_cast_sender_lost_reattaches () {
     assert (!model.cast.attached);
     assert (model.cast.reconnecting);
     assert (model.cast.device_volume == -1.0);
-    assert (model.playing);
-    assert (model.player_status == _("Reconnecting…"));
+    assert (model.player.playing);
+    assert (model.player.status == _("Reconnecting…"));
 }
 
 void test_cast_sender_lost_ignored_while_local () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playback_target = PlaybackTarget.LOCAL;
+    model.player.target = PlaybackTarget.LOCAL;
     model.cast.status = CastStatus.IDLE;
     updateModel (new CastSenderLostMessage ("id-1", 0), model, commands);
     assert (commands.sync_cast_calls == 0);
@@ -1803,7 +1803,7 @@ void test_cast_sender_lost_caps_reconnects () {
     assert (commands.sync_cast_calls == 3);
     assert (!model.cast.reconnecting);
     assert (model.cast.status == CastStatus.LOST);
-    assert (model.player_status == _("Device disconnected"));
+    assert (model.player.status == _("Device disconnected"));
 }
 
 void test_cast_sender_lost_quiet_period_resets_streak () {
@@ -1853,7 +1853,7 @@ void test_play_local_ignored_while_reconnecting () {
     updateModel (new PlayLocalMessage (), model, commands);
     assert (model.cast.reconnecting);
     assert (model.cast.attached);
-    assert (model.playback_target == PlaybackTarget.CAST);
+    assert (model.player.target == PlaybackTarget.CAST);
 }
 
 void test_cast_reconnect_without_session_reports_lost () {
@@ -1861,14 +1861,14 @@ void test_cast_reconnect_without_session_reports_lost () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
+    model.player.playing = true;
     model.cast.reconnecting = true;
     updateModel (new CastSessionDetectedMessage ("id-1", "", "", "", ""),
         model, commands);
     assert (!model.cast.reconnecting);
     assert (model.cast.status == CastStatus.LOST);
-    assert (!model.playing);
-    assert (model.player_status == _("Device disconnected"));
+    assert (!model.player.playing);
+    assert (model.player.status == _("Device disconnected"));
 }
 
 void test_cast_reconnect_adopt_failure_reports_lost () {
@@ -1876,12 +1876,12 @@ void test_cast_reconnect_adopt_failure_reports_lost () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
+    model.player.playing = true;
     model.cast.reconnecting = true;
     updateModel (new CastAdoptFailedMessage ("id-1"), model, commands);
     assert (!model.cast.reconnecting);
     assert (model.cast.status == CastStatus.LOST);
-    assert (model.playback_target == PlaybackTarget.CAST);
+    assert (model.player.target == PlaybackTarget.CAST);
 }
 
 void test_cast_reconnect_reattaches_live_session () {
@@ -1889,14 +1889,14 @@ void test_cast_reconnect_reattaches_live_session () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.cast.status = CastStatus.PLAYING;
-    model.playing = true;
+    model.player.playing = true;
     model.cast.reconnecting = true;
     updateModel (new CastSessionDetectedMessage ("id-1",
         "https://example.test/live", "PLAYING", "Live", "Default Media Receiver"),
         model, commands);
     assert (commands.adopt_cast_calls == 1);
     assert (commands.last_adopt_url == "https://example.test/live");
-    assert (model.playback_target == PlaybackTarget.CAST);
+    assert (model.player.target == PlaybackTarget.CAST);
 }
 
 void test_cast_reconnect_keeps_reconnecting_status () {
@@ -1906,15 +1906,15 @@ void test_cast_reconnect_keeps_reconnecting_status () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.cast.status = CastStatus.PLAYING;
-    model.current_stream_url = "https://example.test/live";
-    model.playing = true;
+    model.player.stream_url = "https://example.test/live";
+    model.player.playing = true;
     model.cast.reconnecting = true;
-    model.player_status = _("Reconnecting…");
+    model.player.status = _("Reconnecting…");
     updateModel (new CastSessionDetectedMessage ("id-1",
         "https://example.test/live", "PLAYING", "", "Default Media Receiver"),
         model, commands);
     assert (commands.adopt_cast_calls == 1);
-    assert (model.player_status == _("Reconnecting…"));
+    assert (model.player.status == _("Reconnecting…"));
 }
 
 void test_cast_reattach_keeps_title_when_probe_has_none () {
@@ -1922,18 +1922,18 @@ void test_cast_reattach_keeps_title_when_probe_has_none () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.cast.status = CastStatus.PLAYING;
-    model.current_stream_url = "https://example.test/live";
-    model.stream_title = "Creed - One Last Breath";
-    model.last_notified_title = "Creed - One Last Breath";
-    model.playing = true;
+    model.player.stream_url = "https://example.test/live";
+    model.player.stream_title = "Creed - One Last Breath";
+    model.player.last_notified_title = "Creed - One Last Breath";
+    model.player.playing = true;
     model.cast.reconnecting = true;
     updateModel (new CastSessionDetectedMessage ("id-1",
         "https://example.test/live", "PLAYING", "", "Default Media Receiver"),
         model, commands);
     // The receiver exposes no metadata, so the probe's title is empty: the ICY
     // title already shown must survive the re-attach.
-    assert (model.stream_title == "Creed - One Last Breath");
-    assert (model.last_notified_title == "Creed - One Last Breath");
+    assert (model.player.stream_title == "Creed - One Last Breath");
+    assert (model.player.last_notified_title == "Creed - One Last Breath");
 }
 
 void test_cast_adopt_clears_title_for_another_stream () {
@@ -1941,34 +1941,34 @@ void test_cast_adopt_clears_title_for_another_stream () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     model.cast.status = CastStatus.PLAYING;
-    model.current_stream_url = "https://example.test/live";
-    model.stream_title = "Old title";
-    model.playing = true;
+    model.player.stream_url = "https://example.test/live";
+    model.player.stream_title = "Old title";
+    model.player.playing = true;
     model.cast.reconnecting = true;
     updateModel (new CastSessionDetectedMessage ("id-1",
         "https://example.test/other", "PLAYING", "", "Default Media Receiver"),
         model, commands);
-    assert (model.stream_title == "");
-    assert (model.last_notified_title == "");
+    assert (model.player.stream_title == "");
+    assert (model.player.last_notified_title == "");
 }
 
 void test_local_metadata_ignored_while_casting () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playing = true;
-    model.stream_title = "Cast title";
+    model.player.playing = true;
+    model.player.stream_title = "Cast title";
     updateModel (new PlayerMetadataChangedMessage ("Local title", 192),
         model, commands);
-    assert (model.stream_title == "Cast title");
+    assert (model.player.stream_title == "Cast title");
 }
 
 void test_cast_adopt_restarts_metadata_without_title () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.current_stream_url = "https://example.test/live";
-    model.stream_title = "";
+    model.player.stream_url = "https://example.test/live";
+    model.player.stream_title = "";
     updateModel (new CastAdoptedMessage ("id-1", "PLAYING"), model, commands);
     assert (commands.stop_cast_metadata_calls == 1);
     assert (commands.start_cast_metadata_calls == 1);
@@ -1978,8 +1978,8 @@ void test_cast_adopt_keeps_metadata_with_title () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.current_stream_url = "https://example.test/live";
-    model.stream_title = "Creed - One Last Breath";
+    model.player.stream_url = "https://example.test/live";
+    model.player.stream_title = "Creed - One Last Breath";
     updateModel (new CastAdoptedMessage ("id-1", "PLAYING"), model, commands);
     assert (commands.stop_cast_metadata_calls == 0);
     assert (commands.start_cast_metadata_calls == 1);
@@ -1991,8 +1991,8 @@ void test_cast_adopt_after_reconnect_restarts_metadata () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.current_stream_url = "https://example.test/live";
-    model.stream_title = "Creed - One Last Breath";
+    model.player.stream_url = "https://example.test/live";
+    model.player.stream_title = "Creed - One Last Breath";
     model.cast.reconnecting = true;
     updateModel (new CastAdoptedMessage ("id-1", "PLAYING"), model, commands);
     assert (commands.stop_cast_metadata_calls == 1);
@@ -2016,7 +2016,7 @@ void test_play_station_clears_remote_label () {
     var commands = new CastRecordingCommands ();
     model.cast.remote_label = "Kitchen is casting";
     model.cast.pending_label = "Kitchen is casting";
-    model.playback_target = PlaybackTarget.LOCAL;
+    model.player.target = PlaybackTarget.LOCAL;
     updateModel (new PlayStationMessage (make_station ("s1")), model, commands);
     assert (model.cast.remote_label == "");
     assert (model.cast.pending_label == "");
@@ -2037,21 +2037,21 @@ void test_cast_retry_after_play_local_does_not_cast () {
     var station = make_station ("s1");
     model.config.add_station (station);
     model.config.last_station_id = "s1";
-    model.current_station = station;
-    model.current_stream_url = "https://example.test/s1";
-    model.playing = true;
+    model.player.station = station;
+    model.player.stream_url = "https://example.test/s1";
+    model.player.playing = true;
     model.cast.retry_on_discovery = true;
     model.cast.resume_pending = true;
     updateModel (new PlayLocalMessage (), model, commands);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (!model.cast.retry_on_discovery);
     assert (!model.cast.resume_pending);
     updateModel (new CastDevicesDiscoveredMessage (
         new CastDevice[] { make_cast_device ("id-1", "Kitchen") }), model,
         commands);
     assert (commands.cast_calls == 0);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
-    assert (model.playing);
+    assert (model.player.target == PlaybackTarget.LOCAL);
+    assert (model.player.playing);
 }
 
 void test_cast_remove_current_station_ignored_while_reconnecting () {
@@ -2062,16 +2062,16 @@ void test_cast_remove_current_station_ignored_while_reconnecting () {
     prepare_cast_model (model);
     var station = make_station ("s1");
     model.config.add_station (station);
-    model.current_station = station;
-    model.playing = true;
+    model.player.station = station;
+    model.player.playing = true;
     model.cast.retry_on_discovery = true;
     model.cast.resume_pending = true;
     model.cast.attached = true;
     model.cast.reconnecting = true;
     updateModel (new RemoveStationMessage ("s1"), model, commands);
-    assert (model.current_station == station);
+    assert (model.player.station == station);
     assert (model.config.stations.length == 1);
-    assert (model.playback_target == PlaybackTarget.CAST);
+    assert (model.player.target == PlaybackTarget.CAST);
     assert (model.cast.reconnecting);
     assert (model.cast.retry_on_discovery);
     assert (model.cast.resume_pending);
@@ -2087,14 +2087,14 @@ void test_cast_remove_current_station_clears_retry () {
     prepare_cast_model (model);
     var station = make_station ("s1");
     model.config.add_station (station);
-    model.current_station = station;
-    model.playing = true;
+    model.player.station = station;
+    model.player.playing = true;
     model.cast.retry_on_discovery = true;
     model.cast.resume_pending = true;
     model.cast.attached = true;
     updateModel (new RemoveStationMessage ("s1"), model, commands);
-    assert (model.current_station == null);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.station == null);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (!model.cast.retry_on_discovery);
     assert (!model.cast.resume_pending);
     assert (!model.cast.attached);
@@ -2109,10 +2109,10 @@ void test_cast_remove_other_station_while_reconnecting () {
     var other = make_station ("s2");
     model.config.add_station (casted);
     model.config.add_station (other);
-    model.current_station = casted;
+    model.player.station = casted;
     model.cast.reconnecting = true;
     updateModel (new RemoveStationMessage ("s2"), model, commands);
-    assert (model.current_station == casted);
+    assert (model.player.station == casted);
     assert (model.config.stations.length == 1);
     assert (model.cast.reconnecting);
 }
@@ -2123,16 +2123,16 @@ void test_cast_detected_while_connecting_is_ignored () {
     prepare_cast_model (model);
     var station = make_station ("s1");
     model.config.add_station (station);
-    model.current_station = station;
-    model.current_stream_url = "https://example.test/s1";
+    model.player.station = station;
+    model.player.stream_url = "https://example.test/s1";
     model.cast.status = CastStatus.CONNECTING;
-    model.playing = true;
+    model.player.playing = true;
     updateModel (new CastSessionDetectedMessage ("id-1",
         "https://example.test/other", "PLAYING", "Other", "Default"), model,
         commands);
     assert (commands.adopt_cast_calls == 0);
-    assert (model.current_station == station);
-    assert (model.current_stream_url == "https://example.test/s1");
+    assert (model.player.station == station);
+    assert (model.player.stream_url == "https://example.test/s1");
 }
 
 void test_cast_discover_ignored_while_playing () {
@@ -2141,7 +2141,7 @@ void test_cast_discover_ignored_while_playing () {
     prepare_cast_model (model);
     model.cast.status = CastStatus.PLAYING;
     model.cast.attached = true;
-    model.playing = true;
+    model.player.playing = true;
     updateModel (new DiscoverCastDevicesMessage (), model, commands);
     assert (commands.discover_cast_calls == 0);
     assert (model.cast.status == CastStatus.PLAYING);
@@ -2157,7 +2157,7 @@ void test_cast_adopt_failed_releases_sleep () {
     var model = make_model ();
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
-    model.playing = true;
+    model.player.playing = true;
     model.cast.status = CastStatus.CONNECTING;
     updateModel (new CastAdoptFailedMessage ("id-1"), model, commands);
     assert (commands.release_sleep_calls == 1);
@@ -2178,7 +2178,7 @@ void test_cast_adopted_paused_releases_sleep () {
     var commands = new CastRecordingCommands ();
     prepare_cast_model (model);
     updateModel (new CastAdoptedMessage ("id-1", "PAUSED"), model, commands);
-    assert (!model.playing);
+    assert (!model.player.playing);
     assert (commands.inhibit_sleep_calls == 0);
     assert (commands.release_sleep_calls == 1);
 }

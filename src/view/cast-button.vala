@@ -218,7 +218,7 @@ namespace Gradio {
             button.icon_name = volume_icon_name (model.config.volume);
             volume_icon.icon_name = volume_icon_name (model.config.volume);
             volume_value.label = volume_percent_text (model.config.volume);
-            bool casting = model.playback_target == PlaybackTarget.CAST &&
+            bool casting = model.player.target == PlaybackTarget.CAST &&
                 model.cast.attached && !model.cast.reconnecting;
             updating_volume = true;
             if (volume_scale.get_value () != model.config.volume)
@@ -229,10 +229,10 @@ namespace Gradio {
             // Starting a new cast must stay possible after a loss even though
             // the output is still CAST: only a live session disables it.
             launch_button.sensitive = !model.cast_is_active () &&
-                model.cast.device_id != null && model.current_stream_url != "";
-            stop_button.sensitive = model.playback_target == PlaybackTarget.CAST &&
+                model.cast.device_id != null && model.player.stream_url != "";
+            stop_button.sensitive = model.player.target == PlaybackTarget.CAST &&
                 !model.cast.reconnecting;
-            local_button.sensitive = model.playback_target == PlaybackTarget.CAST &&
+            local_button.sensitive = model.player.target == PlaybackTarget.CAST &&
                 !model.cast.reconnecting;
         }
 

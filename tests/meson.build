@@ -54,6 +54,12 @@ test_library_state = executable('test_library_state',
 )
 test('library-state', test_library_state)
 
+test_player_state = executable('test_player_state',
+  'test_player_state.vala',
+  dependencies: [test_deps, lib_core_dep],
+)
+test('player-state', test_player_state)
+
 test_http = executable('test_http',
   'test_http.vala',
   dependencies: [test_deps, lib_core_dep],

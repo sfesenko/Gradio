@@ -187,8 +187,8 @@ private Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, G
     var remove = msg as RemoveStationMessage;
     if (remove == null)
         return null;
-    bool was_current = model.current_station != null &&
-        model.current_station.id == remove.station_id;
+    bool was_current = model.player.station != null &&
+        model.player.station.id == remove.station_id;
     // Removing the casted station stops the cast, and a dropped socket cannot
     // deliver that: the receiver would keep playing a station the app dropped.
     if (was_current && model.cast.reconnecting) {
@@ -215,18 +215,18 @@ private Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, G
         model.config.last_station_id = "";
 
     if (was_current) {
-        model.current_station = null;
-        model.current_stream_url = "";
-        model.playing = false;
-        model.stream_title = "";
-        model.stream_bitrate = 0;
+        model.player.station = null;
+        model.player.stream_url = "";
+        model.player.playing = false;
+        model.player.stream_title = "";
+        model.player.stream_bitrate = 0;
         model.details_station = null;
         model.details_visible = false;
-        model.playback_stopped = true;
+        model.player.playback_stopped = true;
         model.status_message = _("Station removed");
-        if (model.playback_target == PlaybackTarget.CAST &&
+        if (model.player.target == PlaybackTarget.CAST &&
                 model.cast.device_id != null && model.cast.device_id != "") {
-            model.playback_target = PlaybackTarget.LOCAL;
+            model.player.target = PlaybackTarget.LOCAL;
             model.cast.status = CastStatus.STOPPED;
             model.cast.attached = false;
             model.config.cast_mode = false;

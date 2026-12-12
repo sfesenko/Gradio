@@ -40,6 +40,7 @@ lib_core_sources = [
   'src/model/search-messages.vala',
   'src/model/app-model.vala',
   'src/model/library-state.vala',
+  'src/model/player-state.vala',
   'src/model/cast-state.vala',
   'src/model/search-state.vala',
   'src/commands.vala',

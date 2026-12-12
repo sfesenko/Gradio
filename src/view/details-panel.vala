@@ -157,8 +157,8 @@ namespace Gradio {
             tags_label.label = station.tags;
             tags_label.visible = station.tags != "";
 
-            bool is_current = model.current_station != null && model.current_station.id == station.id;
-            now_playing_label.label = is_current ? model.stream_title : "";
+            bool is_current = model.player.station != null && model.player.station.id == station.id;
+            now_playing_label.label = is_current ? model.player.stream_title : "";
             now_playing_label.visible = now_playing_label.label != "";
 
             homepage_button.visible = station.homepage != "";

@@ -66,13 +66,13 @@ void test_constructor_cast_mode_matrix () {
     config.cast_device_id = "dev-1";
     config.cast_mode = true;
     var cast_model = new AppModel (config);
-    assert (cast_model.playback_target == PlaybackTarget.CAST);
+    assert (cast_model.player.target == PlaybackTarget.CAST);
     assert (cast_model.cast.status == CastStatus.READY);
 
     var no_device_config = new AppConfig ("/tmp/gradio-test-app-model.json");
     no_device_config.cast_mode = true;
     var local_model = new AppModel (no_device_config);
-    assert (local_model.playback_target == PlaybackTarget.LOCAL);
+    assert (local_model.player.target == PlaybackTarget.LOCAL);
     assert (local_model.cast.status == CastStatus.IDLE);
     assert (!no_device_config.cast_mode);
 }
@@ -80,9 +80,9 @@ void test_constructor_cast_mode_matrix () {
 void test_cast_is_active_gates_on_target () {
     var model = make_model ();
     model.cast.status = CastStatus.PLAYING;
-    model.playback_target = PlaybackTarget.LOCAL;
+    model.player.target = PlaybackTarget.LOCAL;
     assert (!model.cast_is_active ());
-    model.playback_target = PlaybackTarget.CAST;
+    model.player.target = PlaybackTarget.CAST;
     assert (model.cast_is_active ());
 }
 

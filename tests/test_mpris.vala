@@ -79,19 +79,19 @@ void test_update_tracks_stop_state () {
     var station = new RadioStation ();
     station.id = "u1";
     station.name = "Jazz FM";
-    model.current_station = station;
+    model.player.station = station;
 
-    model.playing = true;
-    model.playback_stopped = false;
+    model.player.playing = true;
+    model.player.playback_stopped = false;
     server.update (model);
     assert (server.playback_status == "Playing");
 
-    model.playing = false;
-    model.playback_stopped = true;
+    model.player.playing = false;
+    model.player.playback_stopped = true;
     server.update (model);
     assert (server.playback_status == "Stopped");
 
-    model.playback_stopped = false;
+    model.player.playback_stopped = false;
     server.update (model);
     assert (server.playback_status == "Paused");
 }

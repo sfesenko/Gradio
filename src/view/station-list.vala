@@ -133,10 +133,10 @@ namespace Gradio {
                 row.set_drag_enabled (reorderable);
                 row.set_favicon (model.library.favicon_for (station));
                 if (mode == StationRowMode.LIBRARY) {
-                    bool is_current = model.current_station != null &&
-                        model.current_station.id == station.id;
-                    row.set_state (is_current, model.playing, false,
-                        model.stream_title);
+                    bool is_current = model.player.station != null &&
+                        model.player.station.id == station.id;
+                    row.set_state (is_current, model.player.playing, false,
+                        model.player.stream_title);
                 } else {
                     row.set_state (false, false,
                         model.config.contains_station (station.id));

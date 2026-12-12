@@ -7,8 +7,8 @@ using Cast;
 void test_defaults () {
     var model = make_model ();
     assert (model.view == ViewMode.LIBRARY);
-    assert (model.current_station == null);
-    assert (model.playing == false);
+    assert (model.player.station == null);
+    assert (model.player.playing == false);
     assert (model.search.results.length == 0);
 }
 
@@ -18,7 +18,7 @@ void test_cast_mode_restores_cast_target () {
     config.cast_device_id = "id-1";
     config.cast_device_name = "Kitchen";
     var model = new AppModel (config);
-    assert (model.playback_target == PlaybackTarget.CAST);
+    assert (model.player.target == PlaybackTarget.CAST);
     assert (model.cast.status == CastStatus.READY);
 }
 
@@ -26,7 +26,7 @@ void test_cast_mode_without_device_falls_back_local () {
     var config = new AppConfig ("/tmp/gradio-test-config.json");
     config.cast_mode = true;
     var model = new AppModel (config);
-    assert (model.playback_target == PlaybackTarget.LOCAL);
+    assert (model.player.target == PlaybackTarget.LOCAL);
     assert (config.cast_mode == false);
 }
 
@@ -101,13 +101,13 @@ void test_player_status_and_app_feedback_stay_separate () {
 
     model.status_message = "keep me";
     updateModel (new PlayerStateChangedMessage (true), model, commands);
-    assert (model.player_status == "");
+    assert (model.player.status == "");
     assert (model.status_message == "keep me");
 
-    model.player_status = "keep me too";
+    model.player.status = "keep me too";
     updateModel (new ExportSucceededMessage ("/tmp/out.json", 3), model, commands);
     assert (model.status_message == "Exported 3 stations");
-    assert (model.player_status == "keep me too");
+    assert (model.player.status == "keep me too");
 }
 
 void test_remove_current_station () {
@@ -115,17 +115,17 @@ void test_remove_current_station () {
     var commands = new RecordingCommands ();
     var station = make_station ("u1");
     model.config.add_station (station);
-    model.current_station = station;
-    model.current_stream_url = station.url;
-    model.playing = true;
+    model.player.station = station;
+    model.player.stream_url = station.url;
+    model.player.playing = true;
     model.details_visible = true;
     model.details_station = station;
 
     var cmd = updateModel (new RemoveStationMessage ("u1"), model, commands);
     assert (cmd != null);
-    assert (model.current_station == null);
-    assert (model.current_stream_url == "");
-    assert (model.playing == false);
+    assert (model.player.station == null);
+    assert (model.player.stream_url == "");
+    assert (model.player.playing == false);
     assert (model.details_visible == false);
     assert (model.details_station == null);
 
@@ -142,9 +142,9 @@ void test_play_station () {
 
     var cmd = updateModel (new PlayStationMessage (station), model, commands);
     assert (cmd != null);
-    assert (model.current_station == station);
-    assert (model.playing == true);
-    assert (model.player_status == "Connecting…");
+    assert (model.player.station == station);
+    assert (model.player.playing == true);
+    assert (model.player.status == "Connecting…");
     assert (commands.play_calls == 1);
     assert (model.config.last_station_id == "u1");
     assert (commands.save_calls == 1);
@@ -157,7 +157,7 @@ void test_play_remote_reports_click () {
 
     var cmd = updateModel (new PlayStationMessage (station), model, commands);
     assert (cmd != null);
-    assert (model.playing);
+    assert (model.player.playing);
     assert (commands.play_calls == 1);
     assert (commands.report_click_calls == 1);
     assert (commands.last_report_click_id == "u1");
@@ -171,7 +171,7 @@ void test_play_local_does_not_report_click () {
 
     var cmd = updateModel (new PlayStationMessage (station), model, commands);
     assert (cmd != null);
-    assert (model.playing);
+    assert (model.player.playing);
     assert (commands.play_calls == 1);
     assert (commands.report_click_calls == 0);
 }
@@ -186,8 +186,8 @@ void test_restore_last_station_plays_when_enabled () {
 
     var cmd = updateModel (new RestoreLastStationMessage (), model, commands);
     assert (cmd != null);
-    assert (model.current_station == station);
-    assert (model.playing == true);
+    assert (model.player.station == station);
+    assert (model.player.playing == true);
     assert (commands.play_calls == 1);
 }
 
@@ -200,7 +200,7 @@ void test_restore_last_station_needs_setting () {
 
     var cmd = updateModel (new RestoreLastStationMessage (), model, commands);
     assert (cmd == null);
-    assert (model.current_station == null);
+    assert (model.player.station == null);
     assert (commands.play_calls == 0);
 }
 
@@ -233,28 +233,28 @@ void test_toggle_play () {
     assert (commands.play_calls == 0);
     assert (commands.stop_calls == 0);
 
-    model.current_station = make_station ("u1");
+    model.player.station = make_station ("u1");
     updateModel (new TogglePlayMessage (), model, commands);
-    assert (model.playing == true);
+    assert (model.player.playing == true);
     assert (commands.play_calls == 1);
 
     updateModel (new TogglePlayMessage (), model, commands);
-    assert (model.playing == false);
+    assert (model.player.playing == false);
     assert (commands.stop_calls == 1);
 }
 
 void test_toggle_pause_is_not_a_stop () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.current_station = make_station ("u1");
-    model.playing = true;
+    model.player.station = make_station ("u1");
+    model.player.playing = true;
 
     updateModel (new TogglePlayMessage (), model, commands);
-    assert (model.playing == false);
-    assert (model.playback_stopped == false);
+    assert (model.player.playing == false);
+    assert (model.player.playback_stopped == false);
 
     updateModel (new StopPlaybackMessage (), model, commands);
-    assert (model.playback_stopped == true);
+    assert (model.player.playback_stopped == true);
 }
 
 void test_player_state () {
@@ -262,72 +262,72 @@ void test_player_state () {
     var commands = new RecordingCommands ();
 
     updateModel (new PlayerStateChangedMessage (true), model, commands);
-    assert (model.playing == true);
-    assert (model.player_status == "");
+    assert (model.player.playing == true);
+    assert (model.player.status == "");
 
     updateModel (new PlayerStateChangedMessage (false), model, commands);
-    assert (model.playing == false);
-    assert (model.player_status == "");
+    assert (model.player.playing == false);
+    assert (model.player.status == "");
 }
 
 void test_player_metadata () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.playing = true;
+    model.player.playing = true;
 
     updateModel (new PlayerMetadataChangedMessage ("Track", 192), model, commands);
-    assert (model.stream_title == "Track");
-    assert (model.stream_bitrate == 192);
+    assert (model.player.stream_title == "Track");
+    assert (model.player.stream_bitrate == 192);
 }
 
 void test_player_error () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.playing = true;
-    model.stream_title = "Track";
-    model.stream_bitrate = 192;
+    model.player.playing = true;
+    model.player.stream_title = "Track";
+    model.player.stream_bitrate = 192;
 
     updateModel (new PlayerErrorMessage ("boom"), model, commands);
-    assert (model.playing == false);
-    assert (model.player_status == "boom");
-    assert (model.stream_title == "");
-    assert (model.stream_bitrate == 0);
+    assert (model.player.playing == false);
+    assert (model.player.status == "boom");
+    assert (model.player.stream_title == "");
+    assert (model.player.stream_bitrate == 0);
 }
 
 void test_error_survives_stopped_state () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.playing = true;
+    model.player.playing = true;
 
     updateModel (new PlayerErrorMessage ("boom"), model, commands);
     updateModel (new PlayerStateChangedMessage (false), model, commands);
-    assert (model.playing == false);
-    assert (model.player_status == "boom");
+    assert (model.player.playing == false);
+    assert (model.player.status == "boom");
 }
 
 void test_play_clears_error_state () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.playing = true;
+    model.player.playing = true;
     updateModel (new PlayerErrorMessage ("boom"), model, commands);
 
     updateModel (new PlayStationMessage (make_station ("u1")), model, commands);
     updateModel (new PlayerStateChangedMessage (false), model, commands);
-    assert (model.player_status == "");
+    assert (model.player.status == "");
 }
 
 void test_stop_clears_metadata () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.current_station = make_station ("u1");
-    model.playing = true;
-    model.stream_title = "Track";
-    model.stream_bitrate = 192;
+    model.player.station = make_station ("u1");
+    model.player.playing = true;
+    model.player.stream_title = "Track";
+    model.player.stream_bitrate = 192;
 
     updateModel (new TogglePlayMessage (), model, commands);
-    assert (model.playing == false);
-    assert (model.stream_title == "");
-    assert (model.stream_bitrate == 0);
+    assert (model.player.playing == false);
+    assert (model.player.stream_title == "");
+    assert (model.player.stream_bitrate == 0);
 }
 
 void test_show_details () {
@@ -340,7 +340,7 @@ void test_show_details () {
     assert (model.details_station == station);
 
     model.details_visible = false;
-    model.current_station = station;
+    model.player.station = station;
     updateModel (new ShowDetailsMessage (null), model, commands);
     assert (model.details_visible == true);
     assert (model.details_station == station);
@@ -471,7 +471,7 @@ void test_window_close_transitions () {
     var hidden = make_model ();
     var hidden_commands = new RecordingCommands ();
     hidden.config.background_playback = true;
-    hidden.playing = true;
+    hidden.player.playing = true;
     updateModel (new WindowCloseRequestedMessage (), hidden, hidden_commands);
     assert (hidden.window_hidden);
     assert (hidden_commands.background_calls == 1);
@@ -479,7 +479,7 @@ void test_window_close_transitions () {
 
     var disabled = make_model ();
     var disabled_commands = new RecordingCommands ();
-    disabled.playing = true;
+    disabled.player.playing = true;
     updateModel (new WindowCloseRequestedMessage (), disabled, disabled_commands);
     assert (!disabled.window_hidden);
     assert (disabled_commands.background_calls == 0);
@@ -512,7 +512,7 @@ void test_window_raised_and_setting () {
 void test_stop_hidden_vs_visible () {
     var hidden = make_model ();
     var hidden_commands = new RecordingCommands ();
-    hidden.playing = true;
+    hidden.player.playing = true;
     hidden.window_hidden = true;
     updateModel (new StopPlaybackMessage (), hidden, hidden_commands);
     assert (hidden_commands.stop_calls == 1);
@@ -522,18 +522,18 @@ void test_stop_hidden_vs_visible () {
 
     var visible = make_model ();
     var visible_commands = new RecordingCommands ();
-    visible.playing = true;
+    visible.player.playing = true;
     updateModel (new StopPlaybackMessage (), visible, visible_commands);
     assert (visible_commands.release_background_calls == 1);
     assert (visible_commands.quit_calls == 0);
 
     var toggled = make_model ();
     var toggled_commands = new RecordingCommands ();
-    toggled.current_station = make_station ("u1");
-    toggled.playing = true;
+    toggled.player.station = make_station ("u1");
+    toggled.player.playing = true;
     toggled.window_hidden = true;
     updateModel (new TogglePlayMessage (), toggled, toggled_commands);
-    assert (!toggled.playing);
+    assert (!toggled.player.playing);
     assert (toggled_commands.stop_calls == 1);
     assert (toggled_commands.release_background_calls == 1);
     assert (toggled_commands.quit_calls == 1);
@@ -547,14 +547,14 @@ void test_sleep_transitions () {
 
     var stop = make_model ();
     var stop_commands = new RecordingCommands ();
-    stop.playing = true;
+    stop.player.playing = true;
     updateModel (new StopPlaybackMessage (), stop, stop_commands);
     assert (stop_commands.release_sleep_calls == 1);
 
     var toggle = make_model ();
     var toggle_commands = new RecordingCommands ();
-    toggle.current_station = make_station ("u1");
-    toggle.playing = true;
+    toggle.player.station = make_station ("u1");
+    toggle.player.playing = true;
     updateModel (new TogglePlayMessage (), toggle, toggle_commands);
     assert (toggle_commands.release_sleep_calls == 1);
 }
@@ -562,7 +562,7 @@ void test_sleep_transitions () {
 void test_player_error_releases_sleep () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.playing = true;
+    model.player.playing = true;
     updateModel (new PlayerErrorMessage ("boom"), model, commands);
     assert (commands.release_sleep_calls == 1);
 }
@@ -570,7 +570,7 @@ void test_player_error_releases_sleep () {
 void test_player_error_hidden_leaves_background () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.playing = true;
+    model.player.playing = true;
     model.window_hidden = true;
     updateModel (new PlayerErrorMessage ("boom"), model, commands);
     assert (commands.release_sleep_calls == 1);
@@ -582,14 +582,14 @@ void test_player_error_hidden_leaves_background () {
 void test_player_reconnecting_is_not_an_error () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.playing = true;
+    model.player.playing = true;
     model.window_hidden = true;
 
     updateModel (new PlayerReconnectingMessage ("Reconnecting…"), model, commands);
 
-    assert (!model.playing);
-    assert (!model.playback_failed);
-    assert (model.player_status == "Reconnecting…");
+    assert (!model.player.playing);
+    assert (!model.player.playback_failed);
+    assert (model.player.status == "Reconnecting…");
     assert (commands.notify_calls == 0);
     assert (commands.release_sleep_calls == 1);
     assert (commands.release_background_calls == 0);
@@ -622,7 +622,7 @@ void test_now_playing_dedupes_and_resets () {
     updateModel (new PlayStationMessage (make_station ("u1")), model, commands);
     // Switching stations is not a track change: stay quiet until metadata arrives.
     assert (commands.now_playing_calls == 0);
-    assert (model.last_notified_title == "");
+    assert (model.player.last_notified_title == "");
 
     updateModel (new PlayerMetadataChangedMessage ("Track", 192), model, commands);
     assert (commands.now_playing_calls == 1);
@@ -643,7 +643,7 @@ void test_disabled_notifications_suppress_all () {
     var model = make_model ();
     var commands = new RecordingCommands ();
     model.config.notifications_enabled = false;
-    model.playing = true;
+    model.player.playing = true;
 
     updateModel (new PlayStationMessage (make_station ("u1")), model, commands);
     updateModel (new PlayerMetadataChangedMessage ("Track", 192), model, commands);
@@ -702,13 +702,13 @@ void test_metadata_and_station_change_update_history () {
     updateModel (new PlayStationMessage (make_station ("u1")), model, commands);
     updateModel (new PlayerMetadataChangedMessage ("First", 192), model, commands);
     updateModel (new PlayerMetadataChangedMessage ("First", 192), model, commands);
-    assert (model.track_history.length == 1);
+    assert (model.player.track_history.length == 1);
 
     updateModel (new PlayStationMessage (make_station ("u2")), model, commands);
     updateModel (new PlayerMetadataChangedMessage ("Second", 192), model, commands);
-    assert (model.track_history.length == 2);
-    assert (model.track_history[0] == "Second");
-    assert (model.track_history[1] == "First");
+    assert (model.player.track_history.length == 2);
+    assert (model.player.track_history[0] == "Second");
+    assert (model.player.track_history[1] == "First");
 }
 
 void test_player_state_toggles_sleep () {
@@ -725,14 +725,14 @@ void test_player_state_toggles_sleep () {
 void test_metadata_after_stop_is_ignored () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.current_station = make_station ("u1");
-    model.playing = true;
+    model.player.station = make_station ("u1");
+    model.player.playing = true;
     updateModel (new StopPlaybackMessage (), model, commands);
 
     updateModel (new PlayerMetadataChangedMessage ("Ghost", 192), model, commands);
-    assert (model.stream_title == "");
-    assert (model.stream_bitrate == 0);
-    assert (model.track_history.length == 0);
+    assert (model.player.stream_title == "");
+    assert (model.player.stream_bitrate == 0);
+    assert (model.player.track_history.length == 0);
     assert (commands.now_playing_calls == 0);
 }
 

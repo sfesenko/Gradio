@@ -130,26 +130,26 @@ namespace Gradio {
         public void update (AppModel model) {
             updating = true;
 
-            playing = model.playing;
-            bool has_station = model.current_station != null;
+            playing = model.player.playing;
+            bool has_station = model.player.station != null;
             play_button.sensitive = has_station && !model.cast.reconnecting;
-            play_button.icon_name = model.playing
+            play_button.icon_name = model.player.playing
                 ? "media-playback-stop-symbolic"
                 : "media-playback-start-symbolic";
-            play_button.tooltip_text = model.playing ? _("Stop") : _("Play");
+            play_button.tooltip_text = model.player.playing ? _("Stop") : _("Play");
 
-            var station = model.current_station;
+            var station = model.player.station;
             if (station != null) {
                 station_label.label = station.name;
                 // Transient playback states ("Connecting…", "Reconnecting…",
                 // errors) use the track-name line: nothing is playing yet, so
                 // that line is free. Steady playback keeps the technical info.
-                if (model.cast.reconnecting && model.player_status != "")
-                    metadata_label.label = model.player_status;
-                else if (model.stream_title != "")
-                    metadata_label.label = model.stream_title;
-                else if (model.player_status != "")
-                    metadata_label.label = model.player_status;
+                if (model.cast.reconnecting && model.player.status != "")
+                    metadata_label.label = model.player.status;
+                else if (model.player.stream_title != "")
+                    metadata_label.label = model.player.stream_title;
+                else if (model.player.status != "")
+                    metadata_label.label = model.player.status;
                 else
                     metadata_label.label = station.secondary_text (
                         model.config.show_technical_info);
@@ -162,7 +162,7 @@ namespace Gradio {
                 volume_button.value = model.config.volume;
             volume_button.sensitive = true;
 
-            string signature = string.joinv ("\n", model.track_history);
+            string signature = string.joinv ("\n", model.player.track_history);
             if (signature != history_signature) {
                 history_signature = signature;
                 Gtk.Widget? child = history_box.get_first_child ();
@@ -171,7 +171,7 @@ namespace Gradio {
                     history_box.remove (child);
                     child = next;
                 }
-                foreach (string title in model.track_history) {
+                foreach (string title in model.player.track_history) {
                     history_box.append (new Gtk.Label (title) {
                         halign = Gtk.Align.START,
                         ellipsize = Pango.EllipsizeMode.END,
@@ -179,7 +179,7 @@ namespace Gradio {
                     });
                 }
             }
-            history_button.visible = model.track_history.length > 0;
+            history_button.visible = model.player.track_history.length > 0;
 
             updating = false;
         }

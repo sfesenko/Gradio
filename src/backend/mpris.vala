@@ -106,12 +106,12 @@ namespace Gradio {
         }
 
         public void update (AppModel model) {
-            stopped = model.playback_stopped;
-            string new_status = playback_status_for (model.playing,
-                model.current_station != null, stopped);
-            bool new_has_station = model.current_station != null;
-            bool new_playing = model.playing;
-            var new_metadata = metadata_for (model.current_station, model.stream_title);
+            stopped = model.player.playback_stopped;
+            string new_status = playback_status_for (model.player.playing,
+                model.player.station != null, stopped);
+            bool new_has_station = model.player.station != null;
+            bool new_playing = model.player.playing;
+            var new_metadata = metadata_for (model.player.station, model.player.stream_title);
             double new_volume = model.config.volume;
 
             bool status_changed = new_status != status;

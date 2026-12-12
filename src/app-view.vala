@@ -489,10 +489,10 @@ public class Gradio.MainView : Gtk.ApplicationWindow {
         if (adding) {
             title_label.label = _("Add station");
             subtitle_label.visible = false;
-        } else if (model.current_station != null) {
-            title_label.label = _("Gradio: %s").printf (model.current_station.name);
-            subtitle_label.label = model.stream_title;
-            subtitle_label.visible = model.stream_title != "";
+        } else if (model.player.station != null) {
+            title_label.label = _("Gradio: %s").printf (model.player.station.name);
+            subtitle_label.label = model.player.stream_title;
+            subtitle_label.visible = model.player.stream_title != "";
         } else {
             title_label.label = _("Gradio");
             subtitle_label.visible = false;

@@ -7,41 +7,27 @@ public class Gradio.AppModel {
     public AppConfig config;
     public LibraryState library = new LibraryState ();
     public SearchState search = new SearchState ();
-    public RadioStation? current_station = null;
-    public bool playing = false;
-    // True after an explicit stop (stop button, MPRIS Stop, station removal)
-    // as opposed to a pause/toggle; MPRIS reports "Stopped" for this state.
-    public bool playback_stopped = false;
-    public bool playback_failed = false;
+    public PlayerState player = new PlayerState ();
     public bool window_hidden = false;
-    public string last_notified_title = "";
-    public string[] track_history = {};
-    public string stream_title = "";
-    public int stream_bitrate = 0;
     public bool details_visible = false;
     public RadioStation? details_station = null;
     // The station editor is model state so a click can open it reliably even
     // when the elmish view update coalesces a burst of messages.
     public bool editor_open = false;
     public RadioStation? editor_station = null;
-    // Transient playback text shown on the player's track line
-    // ("Connecting…", "Reconnecting…", error messages).
-    public string player_status = "";
     // App-wide feedback ("Exported 10 stations", …) shown in the status bar.
     public string status_message = "";
     public bool server_ready = false;
     public string? server_error = null;
     public DiscoverState discover = new DiscoverState ();
-    public PlaybackTarget playback_target = PlaybackTarget.LOCAL;
     public CastState cast = new CastState ();
-    public string current_stream_url = "";
 
     // The cast is the current output and a media session is live or starting.
     // Stopped/lost/failed casts keep playback_target = CAST for a later
     // restart, but must not look active. This is not the volume-control gate:
     // volume is pushed only while cast.attached.
     public bool cast_is_active () {
-        return playback_target == PlaybackTarget.CAST && cast.is_active ();
+        return player.target == PlaybackTarget.CAST && cast.is_active ();
     }
 
     public AppModel (AppConfig config) {
@@ -53,7 +39,7 @@ public class Gradio.AppModel {
         this.cast.host = config.cast_host;
         this.cast.port = config.cast_port;
         if (config.cast_mode && this.cast.device_id != null) {
-            this.playback_target = PlaybackTarget.CAST;
+            this.player.target = PlaybackTarget.CAST;
             this.cast.status = CastStatus.READY;
         } else {
             config.cast_mode = false;
