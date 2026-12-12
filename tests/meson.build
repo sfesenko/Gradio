@@ -41,6 +41,12 @@ test_cast_state = executable('test_cast_state',
 )
 test('cast-state', test_cast_state)
 
+test_search_state = executable('test_search_state',
+  'test_search_state.vala',
+  dependencies: [test_deps, lib_core_dep],
+)
+test('search-state', test_search_state)
+
 test_http = executable('test_http',
   'test_http.vala',
   dependencies: [test_deps, lib_core_dep],

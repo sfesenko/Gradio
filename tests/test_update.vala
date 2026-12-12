@@ -10,7 +10,7 @@ void test_defaults () {
     assert (model.view == ViewMode.LIBRARY);
     assert (model.current_station == null);
     assert (model.playing == false);
-    assert (model.search_results.length == 0);
+    assert (model.search.results.length == 0);
 }
 
 void test_cast_mode_restores_cast_target () {
@@ -35,19 +35,19 @@ void test_set_view () {
     var model = make_model ();
     var commands = new RecordingCommands ();
 
-    model.search_query = "jazz";
-    model.search_results.add (make_station ("u1"));
-    model.search_error = "old error";
-    model.searching = true;
+    model.search.query = "jazz";
+    model.search.results.add (make_station ("u1"));
+    model.search.error = "old error";
+    model.search.searching = true;
     model.details_visible = true;
 
     updateModel (new SetViewMessage (ViewMode.ADD_STATION), model, commands);
     assert (model.view == ViewMode.ADD_STATION);
-    assert (model.search_query == "");
-    assert (model.search_active == false);
-    assert (model.search_results.length == 0);
-    assert (model.search_error == null);
-    assert (model.searching == false);
+    assert (model.search.query == "");
+    assert (model.search.active == false);
+    assert (model.search.results.length == 0);
+    assert (model.search.error == null);
+    assert (model.search.searching == false);
     assert (model.details_visible == false);
 
     model.details_visible = true;
@@ -63,31 +63,31 @@ void test_set_view () {
 void test_set_view_invalidates_in_flight () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.search_generation = 1;
-    model.searching = true;
+    model.search.generation = 1;
+    model.search.searching = true;
 
     updateModel (new SetViewMessage (ViewMode.ADD_STATION), model, commands);
-    assert (model.search_generation == 2);
-    assert (model.searching == false);
+    assert (model.search.generation == 2);
+    assert (model.search.searching == false);
 
     var results = new GLib.GenericArray<RadioStation> ();
     results.add (make_station ("u1"));
     updateModel (new SearchResultsMessage (results, 1), model, commands);
-    assert (model.search_results.length == 0);
+    assert (model.search.results.length == 0);
 }
 
 void test_same_view_keeps_search () {
     var model = make_model ();
     var commands = new RecordingCommands ();
     model.view = ViewMode.ADD_STATION;
-    model.search_query = "jazz";
-    model.search_results.add (make_station ("u1"));
-    model.search_generation = 5;
+    model.search.query = "jazz";
+    model.search.results.add (make_station ("u1"));
+    model.search.generation = 5;
 
     updateModel (new SetViewMessage (ViewMode.ADD_STATION), model, commands);
-    assert (model.search_query == "jazz");
-    assert (model.search_results.length == 1);
-    assert (model.search_generation == 5);
+    assert (model.search.query == "jazz");
+    assert (model.search.results.length == 1);
+    assert (model.search.generation == 5);
 }
 
 
@@ -705,7 +705,7 @@ void test_request_favicons_loads_library_and_results () {
     var library = make_station ("lib");
     var found = make_station ("found");
     model.config.add_station (library);
-    model.search_results.add (found);
+    model.search.results.add (found);
 
     updateModel (new RequestFaviconsMessage (), model, commands);
 
@@ -742,7 +742,7 @@ void test_favicon_loaded_stores_for_discover_station () {
     var model = make_model ();
     var commands = new RecordingCommands ();
     var station = make_station ("d1");
-    model.discover_popular.add (station);
+    model.discover.popular.add (station);
 
     updateModel (new FaviconLoadedMessage ("d1", station.favicon, "/cache/d1.png"), model, commands);
 
@@ -858,20 +858,20 @@ void test_clearing_last_filter_stops_filter_search () {
     var commands = new RecordingCommands ();
     model.view = ViewMode.ADD_STATION;
     model.config.search_filters.country = "Ukraine";
-    model.search_active = true;
-    model.search_results.add (make_station ("u1"));
-    model.searching = true;
-    model.search_generation = 2;
+    model.search.active = true;
+    model.search.results.add (make_station ("u1"));
+    model.search.searching = true;
+    model.search.generation = 2;
 
     updateModel (new SetSearchFilterMessage (SearchFilterKind.COUNTRY, ""), model, commands);
 
     assert (model.config.search_filters.is_empty ());
     assert (commands.save_calls == 1);
     assert (commands.search_calls == 0);
-    assert (model.search_active == false);
-    assert (model.search_results.length == 0);
-    assert (model.searching == false);
-    assert (model.search_generation == 3);
+    assert (model.search.active == false);
+    assert (model.search.results.length == 0);
+    assert (model.search.searching == false);
+    assert (model.search.generation == 3);
 }
 
 
@@ -907,7 +907,7 @@ void test_favicon_discovered_ignores_search_only_station () {
     var commands = new RecordingCommands ();
     var station = make_station ("found");
     station.favicon = "";
-    model.search_results.add (station);
+    model.search.results.add (station);
 
     updateModel (new FaviconDiscoveredMessage ("found", "https://example.test/favicon.ico"),
         model, commands);
@@ -1277,18 +1277,18 @@ void test_vote_local_station_is_rejected () {
 void test_request_discover () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.discover_popular.add (make_station ("old"));
-    model.discover_error = "old";
+    model.discover.popular.add (make_station ("old"));
+    model.discover.error = "old";
 
     var cmd = updateModel (new RequestDiscoverMessage (), model, commands);
     assert (cmd != null);
     assert (commands.discover_calls == 1);
-    assert (commands.last_discover_generation == model.discover_generation);
-    assert (model.discover_popular.length == 0);
-    assert (model.discover_new.length == 0);
-    assert (model.discover_loading);
-    assert (model.discover_pending == 2);
-    assert (model.discover_error == null);
+    assert (commands.last_discover_generation == model.discover.generation);
+    assert (model.discover.popular.length == 0);
+    assert (model.discover.new_stations.length == 0);
+    assert (model.discover.loading);
+    assert (model.discover.pending == 2);
+    assert (model.discover.error == null);
 }
 
 

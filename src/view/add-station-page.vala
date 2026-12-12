@@ -198,44 +198,44 @@ namespace Gradio {
             if (!visible)
                 return;
 
-            discover_popular_list.update (model.discover_popular, model);
-            discover_new_list.update (model.discover_new, model);
+            discover_popular_list.update (model.discover.popular, model);
+            discover_new_list.update (model.discover.new_stations, model);
 
-            var results = StationSort.sort_search (model.search_results,
+            var results = StationSort.sort_search (model.search.results,
                 model.config.search_sort);
             search_list.update (results, model);
 
-            bool discover_mode = model.search_query == "" &&
-                !model.search_active && model.config.search_filters.is_empty ();
+            bool discover_mode = model.search.query == "" &&
+                !model.search.active && model.config.search_filters.is_empty ();
             if (discover_mode) {
-                if (model.discover_loading) {
+                if (model.discover.loading) {
                     spinner.spinning = true;
                     add_stack.set_visible_child_name ("loading");
                 } else {
                     spinner.spinning = false;
-                    if (model.discover_should_show_error ()) {
-                        search_error_label.label = model.discover_error;
+                    if (model.discover.should_show_error ()) {
+                        search_error_label.label = model.discover.error;
                         add_stack.set_visible_child_name ("error");
                     } else {
                         discover_empty_label.visible =
-                            model.discover_popular.length == 0 &&
-                            model.discover_new.length == 0;
-                        discover_error_label.label = model.discover_error ?? "";
-                        discover_error_label.visible = model.discover_error != null;
+                            model.discover.popular.length == 0 &&
+                            model.discover.new_stations.length == 0;
+                        discover_error_label.label = model.discover.error ?? "";
+                        discover_error_label.visible = model.discover.error != null;
                         add_stack.set_visible_child_name ("discover");
                     }
                 }
-            } else if (model.searching) {
+            } else if (model.search.searching) {
                 spinner.spinning = true;
                 add_stack.set_visible_child_name ("loading");
             } else {
                 spinner.spinning = false;
-                if (model.search_error != null) {
-                    search_error_label.label = model.search_error;
+                if (model.search.error != null) {
+                    search_error_label.label = model.search.error;
                     add_stack.set_visible_child_name ("error");
-                } else if (!model.search_active) {
+                } else if (!model.search.active) {
                     add_stack.set_visible_child_name ("idle");
-                } else if (model.search_results.length == 0) {
+                } else if (model.search.results.length == 0) {
                     add_stack.set_visible_child_name ("empty");
                 } else {
                     add_stack.set_visible_child_name ("results");
@@ -336,9 +336,9 @@ namespace Gradio {
             builder.append_printf ("%s\x1f%s\x1f%s\x1f%s\x1f",
                 model.config.search_filters.country, model.config.search_filters.state,
                 model.config.search_filters.language, model.config.search_filters.tag);
-            append_option_signature (builder, model.filter_countries);
-            append_option_signature (builder, model.filter_languages);
-            append_option_signature (builder, model.filter_tags);
+            append_option_signature (builder, model.search.filter_countries);
+            append_option_signature (builder, model.search.filter_languages);
+            append_option_signature (builder, model.search.filter_tags);
             return builder.str;
         }
 
@@ -371,11 +371,11 @@ namespace Gradio {
 
             syncing_filters = true;
             set_filter_options (country_dropdown, model.config.search_filters.country,
-                model.filter_countries);
+                model.search.filter_countries);
             set_filter_options (language_dropdown, model.config.search_filters.language,
-                model.filter_languages);
+                model.search.filter_languages);
             set_filter_options (tag_dropdown, model.config.search_filters.tag,
-                model.filter_tags);
+                model.search.filter_tags);
             syncing_filters = false;
         }
     }

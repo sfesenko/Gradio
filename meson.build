@@ -38,6 +38,7 @@ lib_core_sources = [
   'src/model/search-messages.vala',
   'src/model/app-model.vala',
   'src/model/cast-state.vala',
+  'src/model/search-state.vala',
   'src/commands.vala',
   'src/app-runtime.vala',
   'src/model/radio-station.vala',

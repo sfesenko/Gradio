@@ -207,18 +207,18 @@ private Elmish.Cmd<Gradio.Message>? update_set_view (Gradio.Message msg, Gradio.
     bool view_changed = set_view.view != model.view;
     model.view = set_view.view;
     if (view_changed) {
-        model.search_generation++;
+        model.search.generation++;
         if (set_view.view == ViewMode.ADD_STATION) {
-            model.search_query = "";
-            model.search_active = false;
-            model.search_results = new GLib.GenericArray<RadioStation> ();
-            model.search_error = null;
-            model.searching = false;
+            model.search.query = "";
+            model.search.active = false;
+            model.search.results = new GLib.GenericArray<RadioStation> ();
+            model.search.error = null;
+            model.search.searching = false;
             model.details_visible = false;
             if (!model.config.search_filters.is_empty ()) {
-                model.search_active = true;
-                model.searching = true;
-                return commands.search ("", model.search_generation);
+                model.search.active = true;
+                model.search.searching = true;
+                return commands.search ("", model.search.generation);
             }
             return begin_discover (model, commands);
         }
