@@ -8,14 +8,6 @@ using Cast;
 // comparing with a step-sized tolerance would swallow a real one-tap change.
 private const double CAST_VOLUME_REPEAT_EPSILON = 0.001;
 
-// A receiver that drops the sender again right after every attach is not
-// recovering. Retrying forever would keep every cast control inert, so after a
-// few quick drops the cast is reported lost and the controls work again.
-private const int MAX_CAST_RECONNECTS = 3;
-// Drops further apart than this are separate incidents, not a flapping loop: a
-// cast that played for a while starts a fresh streak.
-private const int64 CAST_RECONNECT_STREAK_US = 120 * 1000000L;
-
 private Elmish.Cmd<Gradio.Message>? begin_discover (Gradio.AppModel model,
         Gradio.Commands commands) {
     model.discover_generation++;
@@ -579,7 +571,7 @@ private Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, G
             model.cast.remote_label = "";
             model.cast.pending_label = "";
             return Commands.chain (commands.stop_cast (model.cast.device_id,
-                cast_host_for (model), cast_port_for (model)),
+                model.cast.effective_host (), model.cast.effective_port ()),
                 Commands.chain (commands.release_sleep (), commands.save_config ()));
         }
         return Commands.chain (commands.stop (),
@@ -880,7 +872,7 @@ private Elmish.Cmd<Gradio.Message>? update_play_station (Gradio.Message msg, Gra
             Commands.chain (commands.save_config (),
                 Commands.chain (commands.stop (),
                     Commands.chain (commands.cast (model.cast.device_id,
-                            cast_host_for (model), cast_port_for (model),
+                            model.cast.effective_host (), model.cast.effective_port (),
                             model.current_stream_url),
                         Commands.chain (commands.inhibit_sleep (), report)))));
     }
@@ -925,7 +917,7 @@ private Elmish.Cmd<Gradio.Message>? update_toggle_play (Gradio.Message msg, Grad
             return Commands.chain (commands.save_config (),
                 Commands.chain (commands.stop_cast_metadata (),
                     Commands.chain (commands.stop_cast (model.cast.device_id,
-                        cast_host_for (model), cast_port_for (model)),
+                        model.cast.effective_host (), model.cast.effective_port ()),
                         commands.release_sleep ())));
         }
         if (model.cast.attached) {
@@ -951,7 +943,7 @@ private Elmish.Cmd<Gradio.Message>? update_toggle_play (Gradio.Message msg, Grad
         model.cast.retry_on_discovery = false;
         return Commands.chain (commands.save_config (),
             Commands.chain (commands.cast (model.cast.device_id,
-                cast_host_for (model), cast_port_for (model),
+                model.cast.effective_host (), model.cast.effective_port (),
                 model.current_stream_url), commands.inhibit_sleep ()));
     }
     if (model.current_station == null)
@@ -997,7 +989,7 @@ private Elmish.Cmd<Gradio.Message>? update_stop_playback (Gradio.Message msg, Gr
         return Commands.chain (commands.save_config (),
             Commands.chain (commands.stop_cast_metadata (),
                 Commands.chain (commands.stop_cast (model.cast.device_id,
-                    cast_host_for (model), cast_port_for (model)),
+                    model.cast.effective_host (), model.cast.effective_port ()),
                     commands.release_sleep ())));
     }
     model.playing = false;
@@ -1292,7 +1284,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_session_detected (
     model.cast.pending_label = cast_remote_label (detected);
     model.playing = true;
     var adopt = commands.adopt_cast (model.cast.device_id,
-        cast_host_for (model), cast_port_for (model), detected.content_id);
+        model.cast.effective_host (), model.cast.effective_port (), detected.content_id);
     return Commands.chain (add ?? commands.save_config (),
         Commands.chain (adopt, commands.inhibit_sleep ()));
 }
@@ -1687,8 +1679,8 @@ private Elmish.Cmd<Gradio.Message>? update_cast_to_selected (Gradio.Message msg,
         model.cast.error = _("Nothing is playing");
         return null;
     }
-    var host = cast_host_for (model);
-    var port = cast_port_for (model);
+    var host = model.cast.effective_host ();
+    var port = model.cast.effective_port ();
     if (host == "") {
         model.cast.status = CastStatus.FAILED;
         model.cast.error = _("Device address is unknown. Discover devices again.");
@@ -1859,26 +1851,17 @@ private Elmish.Cmd<Gradio.Message>? update_cast_sender_lost (
         return null;
     // Count quick consecutive drops: a receiver that kills each new sender is
     // not coming back, and retrying would leave every control inert.
-    int64 now = lost.at_us;
-    if (now - model.cast.reconnect_last_us > CAST_RECONNECT_STREAK_US)
-        model.cast.reconnect_attempts = 0;
-    model.cast.reconnect_last_us = now;
-    model.cast.reconnect_attempts++;
-    if (model.cast.reconnect_attempts > MAX_CAST_RECONNECTS) {
-        model.cast.reconnect_attempts = 0;
+    var decision = model.cast.note_sender_loss (lost.at_us);
+    if (decision == CastLossDecision.GIVE_UP) {
         return updateModel (new CastLostMessage (lost.device_id,
             _("Device disconnected")), model, commands);
     }
-    model.cast.attached = false;
-    model.cast.device_volume = -1.0;
-    model.cast.reconnecting = true;
-    model.cast.error = "";
     model.player_status = _("Reconnecting…");
     // Stop the reader on the old URL: the receiver may switch streams, and the
     // poller would otherwise publish a stale title. Adoption restarts it.
     return Commands.chain (commands.stop_cast_metadata (),
-        commands.sync_cast (model.cast.device_id, cast_host_for (model),
-            cast_port_for (model)));
+        commands.sync_cast (model.cast.device_id, model.cast.effective_host (),
+            model.cast.effective_port ()));
 }
 
 private Elmish.Cmd<Gradio.Message>? update_cast_volume (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
@@ -1961,28 +1944,8 @@ private Elmish.Cmd<Gradio.Message>? update_stop_cast (Gradio.Message msg, Gradio
     return Commands.chain (commands.stop_cast_metadata (),
         Commands.chain (commands.save_config (),
             Commands.chain (commands.stop_cast (model.cast.device_id,
-                cast_host_for (model), cast_port_for (model)),
+                model.cast.effective_host (), model.cast.effective_port ()),
                 commands.release_sleep ())));
-}
-
-private string cast_host_for (Gradio.AppModel model) {
-    if (model.cast.host != "")
-        return model.cast.host;
-    foreach (var device in model.cast.devices) {
-        if (device.id == model.cast.device_id)
-            return device.host;
-    }
-    return "";
-}
-
-private int cast_port_for (Gradio.AppModel model) {
-    if (model.cast.host != "")
-        return model.cast.port;
-    foreach (var device in model.cast.devices) {
-        if (device.id == model.cast.device_id && device.port > 0)
-            return device.port;
-    }
-    return model.cast.port;
 }
 
 private Elmish.Cmd<Gradio.Message>? update_play_local (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
@@ -2003,8 +1966,8 @@ private Elmish.Cmd<Gradio.Message>? update_play_local (Gradio.Message msg, Gradi
     var save = had_cast_mode ? commands.save_config () : null;
     var stop_meta = commands.stop_cast_metadata ();
     var stop_cast_cmd = was_cast && model.cast.device_id != null
-        ? commands.stop_cast (model.cast.device_id, cast_host_for (model),
-            cast_port_for (model)) : null;
+        ? commands.stop_cast (model.cast.device_id, model.cast.effective_host (),
+            model.cast.effective_port ()) : null;
     if (model.current_station == null)
         return Commands.chain (stop_meta, Commands.chain (save, stop_cast_cmd));
     model.playing = true;

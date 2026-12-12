@@ -42,5 +42,51 @@ namespace Gradio {
                 status == CastStatus.BUFFERING ||
                 status == CastStatus.PAUSED;
         }
+
+        public const int MAX_RECONNECTS = 3;
+        public const int64 RECONNECT_STREAK_US = 120 * 1000000L;
+
+        public string effective_host () {
+            if (host != "")
+                return host;
+            foreach (var device in devices) {
+                if (device.id == device_id)
+                    return device.host;
+            }
+            return "";
+        }
+
+        public int effective_port () {
+            if (host != "")
+                return port;
+            foreach (var device in devices) {
+                if (device.id == device_id && device.port > 0)
+                    return device.port;
+            }
+            return port;
+        }
+
+        // Count quick consecutive drops: a receiver that kills each new sender
+        // is not coming back, and retrying would leave every control inert.
+        public CastLossDecision note_sender_loss (int64 now_us) {
+            if (now_us - reconnect_last_us > RECONNECT_STREAK_US)
+                reconnect_attempts = 0;
+            reconnect_last_us = now_us;
+            reconnect_attempts++;
+            if (reconnect_attempts > MAX_RECONNECTS) {
+                reconnect_attempts = 0;
+                return CastLossDecision.GIVE_UP;
+            }
+            attached = false;
+            device_volume = -1.0;
+            reconnecting = true;
+            error = "";
+            return CastLossDecision.RETRY;
+        }
+    }
+
+    public enum CastLossDecision {
+        RETRY,
+        GIVE_UP
     }
 }
