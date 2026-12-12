@@ -38,6 +38,7 @@ lib_core_sources = [
   'src/model/library-messages.vala',
   'src/model/player-messages.vala',
   'src/model/cast-messages.vala',
+  'src/model/shell-messages.vala',
   'src/model/search-messages.vala',
   'src/model/app-model.vala',
   'src/model/library-state.vala',
