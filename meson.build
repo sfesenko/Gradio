@@ -36,6 +36,7 @@ lib_core_sources = [
   'src/elmish.vala',
   'src/model/messages.vala',
   'src/model/library-messages.vala',
+  'src/model/player-messages.vala',
   'src/model/search-messages.vala',
   'src/model/app-model.vala',
   'src/model/library-state.vala',
