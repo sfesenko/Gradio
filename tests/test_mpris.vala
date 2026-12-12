@@ -81,17 +81,15 @@ void test_update_tracks_stop_state () {
     station.name = "Jazz FM";
     model.player.station = station;
 
-    model.player.playing = true;
-    model.player.playback_stopped = false;
+    model.player.state = PlaybackState.PLAYING;
     server.update (model);
     assert (server.playback_status == "Playing");
 
-    model.player.playing = false;
-    model.player.playback_stopped = true;
+    model.player.state = PlaybackState.STOPPED;
     server.update (model);
     assert (server.playback_status == "Stopped");
 
-    model.player.playback_stopped = false;
+    model.player.state = PlaybackState.PAUSED;
     server.update (model);
     assert (server.playback_status == "Paused");
 }

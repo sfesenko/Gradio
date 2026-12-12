@@ -117,7 +117,7 @@ void test_remove_current_station () {
     model.config.add_station (station);
     model.player.station = station;
     model.player.stream_url = station.url;
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
     model.details_visible = true;
     model.details_station = station;
 
@@ -247,7 +247,7 @@ void test_toggle_pause_is_not_a_stop () {
     var model = make_model ();
     var commands = new RecordingCommands ();
     model.player.station = make_station ("u1");
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
 
     updateModel (new TogglePlayMessage (), model, commands);
     assert (model.player.playing == false);
@@ -273,7 +273,7 @@ void test_player_state () {
 void test_player_metadata () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
 
     updateModel (new PlayerMetadataChangedMessage ("Track", 192), model, commands);
     assert (model.player.stream_title == "Track");
@@ -283,7 +283,7 @@ void test_player_metadata () {
 void test_player_error () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
     model.player.stream_title = "Track";
     model.player.stream_bitrate = 192;
 
@@ -297,7 +297,7 @@ void test_player_error () {
 void test_error_survives_stopped_state () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
 
     updateModel (new PlayerErrorMessage ("boom"), model, commands);
     updateModel (new PlayerStateChangedMessage (false), model, commands);
@@ -308,7 +308,7 @@ void test_error_survives_stopped_state () {
 void test_play_clears_error_state () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
     updateModel (new PlayerErrorMessage ("boom"), model, commands);
 
     updateModel (new PlayStationMessage (make_station ("u1")), model, commands);
@@ -320,7 +320,7 @@ void test_stop_clears_metadata () {
     var model = make_model ();
     var commands = new RecordingCommands ();
     model.player.station = make_station ("u1");
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
     model.player.stream_title = "Track";
     model.player.stream_bitrate = 192;
 
@@ -471,7 +471,7 @@ void test_window_close_transitions () {
     var hidden = make_model ();
     var hidden_commands = new RecordingCommands ();
     hidden.config.background_playback = true;
-    hidden.player.playing = true;
+    hidden.player.state = PlaybackState.PLAYING;
     updateModel (new WindowCloseRequestedMessage (), hidden, hidden_commands);
     assert (hidden.window_hidden);
     assert (hidden_commands.background_calls == 1);
@@ -479,7 +479,7 @@ void test_window_close_transitions () {
 
     var disabled = make_model ();
     var disabled_commands = new RecordingCommands ();
-    disabled.player.playing = true;
+    disabled.player.state = PlaybackState.PLAYING;
     updateModel (new WindowCloseRequestedMessage (), disabled, disabled_commands);
     assert (!disabled.window_hidden);
     assert (disabled_commands.background_calls == 0);
@@ -512,7 +512,7 @@ void test_window_raised_and_setting () {
 void test_stop_hidden_vs_visible () {
     var hidden = make_model ();
     var hidden_commands = new RecordingCommands ();
-    hidden.player.playing = true;
+    hidden.player.state = PlaybackState.PLAYING;
     hidden.window_hidden = true;
     updateModel (new StopPlaybackMessage (), hidden, hidden_commands);
     assert (hidden_commands.stop_calls == 1);
@@ -522,7 +522,7 @@ void test_stop_hidden_vs_visible () {
 
     var visible = make_model ();
     var visible_commands = new RecordingCommands ();
-    visible.player.playing = true;
+    visible.player.state = PlaybackState.PLAYING;
     updateModel (new StopPlaybackMessage (), visible, visible_commands);
     assert (visible_commands.release_background_calls == 1);
     assert (visible_commands.quit_calls == 0);
@@ -530,7 +530,7 @@ void test_stop_hidden_vs_visible () {
     var toggled = make_model ();
     var toggled_commands = new RecordingCommands ();
     toggled.player.station = make_station ("u1");
-    toggled.player.playing = true;
+    toggled.player.state = PlaybackState.PLAYING;
     toggled.window_hidden = true;
     updateModel (new TogglePlayMessage (), toggled, toggled_commands);
     assert (!toggled.player.playing);
@@ -547,14 +547,14 @@ void test_sleep_transitions () {
 
     var stop = make_model ();
     var stop_commands = new RecordingCommands ();
-    stop.player.playing = true;
+    stop.player.state = PlaybackState.PLAYING;
     updateModel (new StopPlaybackMessage (), stop, stop_commands);
     assert (stop_commands.release_sleep_calls == 1);
 
     var toggle = make_model ();
     var toggle_commands = new RecordingCommands ();
     toggle.player.station = make_station ("u1");
-    toggle.player.playing = true;
+    toggle.player.state = PlaybackState.PLAYING;
     updateModel (new TogglePlayMessage (), toggle, toggle_commands);
     assert (toggle_commands.release_sleep_calls == 1);
 }
@@ -562,7 +562,7 @@ void test_sleep_transitions () {
 void test_player_error_releases_sleep () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
     updateModel (new PlayerErrorMessage ("boom"), model, commands);
     assert (commands.release_sleep_calls == 1);
 }
@@ -570,7 +570,7 @@ void test_player_error_releases_sleep () {
 void test_player_error_hidden_leaves_background () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
     model.window_hidden = true;
     updateModel (new PlayerErrorMessage ("boom"), model, commands);
     assert (commands.release_sleep_calls == 1);
@@ -582,7 +582,7 @@ void test_player_error_hidden_leaves_background () {
 void test_player_reconnecting_is_not_an_error () {
     var model = make_model ();
     var commands = new RecordingCommands ();
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
     model.window_hidden = true;
 
     updateModel (new PlayerReconnectingMessage ("Reconnecting…"), model, commands);
@@ -643,7 +643,7 @@ void test_disabled_notifications_suppress_all () {
     var model = make_model ();
     var commands = new RecordingCommands ();
     model.config.notifications_enabled = false;
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
 
     updateModel (new PlayStationMessage (make_station ("u1")), model, commands);
     updateModel (new PlayerMetadataChangedMessage ("Track", 192), model, commands);
@@ -726,7 +726,7 @@ void test_metadata_after_stop_is_ignored () {
     var model = make_model ();
     var commands = new RecordingCommands ();
     model.player.station = make_station ("u1");
-    model.player.playing = true;
+    model.player.state = PlaybackState.PLAYING;
     updateModel (new StopPlaybackMessage (), model, commands);
 
     updateModel (new PlayerMetadataChangedMessage ("Ghost", 192), model, commands);

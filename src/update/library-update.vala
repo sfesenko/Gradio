@@ -217,12 +217,11 @@ private Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, G
     if (was_current) {
         model.player.station = null;
         model.player.stream_url = "";
-        model.player.playing = false;
+        model.player.mark_stopped ();
         model.player.stream_title = "";
         model.player.stream_bitrate = 0;
         model.details_station = null;
         model.details_visible = false;
-        model.player.playback_stopped = true;
         model.status_message = _("Station removed");
         if (model.player.target == PlaybackTarget.CAST &&
                 model.cast.device_id != null && model.cast.device_id != "") {

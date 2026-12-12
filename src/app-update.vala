@@ -314,9 +314,7 @@ private Elmish.Cmd<Gradio.Message>? update_play_station (Gradio.Message msg, Gra
     model.player.station = play.station;
     model.config.last_station_id = play.station.id;
     model.player.stream_url = play.station.url;
-    model.player.playing = true;
-    model.player.playback_stopped = false;
-    model.player.playback_failed = false;
+    model.player.mark_playing ();
     model.player.stream_title = "";
     model.player.stream_bitrate = 0;
     model.player.status = _("Connecting…");
@@ -370,9 +368,7 @@ private Elmish.Cmd<Gradio.Message>? update_toggle_play (Gradio.Message msg, Grad
                 // The model commits to PAUSED only when the device reports it.
                 return commands.pause_cast (model.cast.device_id);
             }
-            model.player.playing = false;
-            model.player.playback_stopped = true;
-            model.player.playback_failed = false;
+            model.player.mark_stopped ();
             model.player.stream_title = "";
             model.player.stream_bitrate = 0;
             model.player.status = "";
@@ -392,9 +388,7 @@ private Elmish.Cmd<Gradio.Message>? update_toggle_play (Gradio.Message msg, Grad
                         commands.release_sleep ())));
         }
         if (model.cast.attached) {
-            model.player.playing = true;
-            model.player.playback_stopped = false;
-            model.player.playback_failed = false;
+            model.player.mark_playing ();
             model.player.status = _("Connecting…");
             model.cast.status = CastStatus.CONNECTING;
             model.cast.device_volume = -1.0;
@@ -402,9 +396,7 @@ private Elmish.Cmd<Gradio.Message>? update_toggle_play (Gradio.Message msg, Grad
                 commands.resume_cast (model.cast.device_id),
                 commands.inhibit_sleep ());
         }
-        model.player.playing = true;
-        model.player.playback_stopped = false;
-        model.player.playback_failed = false;
+        model.player.mark_playing ();
         model.player.status = _("Connecting…");
         model.cast.status = CastStatus.CONNECTING;
         model.cast.device_volume = -1.0;
@@ -419,22 +411,20 @@ private Elmish.Cmd<Gradio.Message>? update_toggle_play (Gradio.Message msg, Grad
     }
     if (model.player.station == null)
         return null;
-    model.player.playing = !model.player.playing;
     if (model.player.playing) {
-        model.player.playback_stopped = false;
-        model.player.playback_failed = false;
-        model.player.status = _("Connecting…");
-        return Commands.chain (commands.play (model.player.station),
-            commands.inhibit_sleep ());
+        // A toggle from playing is a pause: live radio cannot buffer, so the
+        // pipeline stops but MPRIS reports "Paused". STOP_PLAYBACK marks stopped.
+        model.player.mark_paused ();
+        model.player.stream_title = "";
+        model.player.stream_bitrate = 0;
+        model.player.status = "";
+        return stop_and_leave_background (model, commands,
+            Commands.chain (commands.stop (), commands.release_sleep ()));
     }
-    // A toggle from playing is a pause: live radio cannot buffer, so the
-    // pipeline stops but MPRIS reports "Paused". STOP_PLAYBACK marks stopped.
-    model.player.playback_failed = false;
-    model.player.stream_title = "";
-    model.player.stream_bitrate = 0;
-    model.player.status = "";
-    return stop_and_leave_background (model, commands,
-        Commands.chain (commands.stop (), commands.release_sleep ()));
+    model.player.mark_playing ();
+    model.player.status = _("Connecting…");
+    return Commands.chain (commands.play (model.player.station),
+        commands.inhibit_sleep ());
 }
 
 private Elmish.Cmd<Gradio.Message>? update_stop_playback (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
@@ -442,9 +432,7 @@ private Elmish.Cmd<Gradio.Message>? update_stop_playback (Gradio.Message msg, Gr
         return null;
     if (model.player.target == PlaybackTarget.CAST &&
             model.cast.device_id != null) {
-        model.player.playing = false;
-        model.player.playback_stopped = true;
-        model.player.playback_failed = false;
+        model.player.mark_stopped ();
         model.player.stream_title = "";
         model.player.stream_bitrate = 0;
         model.player.status = "";
@@ -463,9 +451,7 @@ private Elmish.Cmd<Gradio.Message>? update_stop_playback (Gradio.Message msg, Gr
                     model.cast.effective_host (), model.cast.effective_port ()),
                     commands.release_sleep ())));
     }
-    model.player.playing = false;
-    model.player.playback_stopped = true;
-    model.player.playback_failed = false;
+    model.player.mark_stopped ();
     model.player.stream_title = "";
     model.player.stream_bitrate = 0;
     model.player.status = "";
@@ -480,14 +466,13 @@ private Elmish.Cmd<Gradio.Message>? update_player_state_changed (Gradio.Message 
     // Local player teardown during cast must not release the cast inhibitor.
     if (model.player.target == PlaybackTarget.CAST)
         return null;
-    model.player.playing = state.playing;
     if (state.playing) {
-        model.player.playback_stopped = false;
-        model.player.playback_failed = false;
+        model.player.mark_playing ();
         // Steady playback needs no status: the stop icon says it all.
         model.player.status = "";
         return commands.inhibit_sleep ();
     } else {
+        model.player.note_pipeline_stopped ();
         model.player.stream_title = "";
         model.player.stream_bitrate = 0;
         if (!model.player.playback_failed)
@@ -553,9 +538,7 @@ private Elmish.Cmd<Gradio.Message>? update_player_error (Gradio.Message msg, Gra
         return null;
     if (model.player.target == PlaybackTarget.CAST)
         return null;
-    model.player.playing = false;
-    model.player.playback_failed = true;
-    model.player.playback_stopped = true;
+    model.player.mark_failed ();
     model.player.stream_title = "";
     model.player.stream_bitrate = 0;
     model.player.status = error.message;
@@ -575,8 +558,7 @@ private Elmish.Cmd<Gradio.Message>? update_player_reconnecting (Gradio.Message m
         return null;
     if (model.player.target == PlaybackTarget.CAST)
         return null;
-    model.player.playing = false;
-    model.player.playback_failed = false;
+    model.player.mark_reconnecting ();
     model.player.stream_title = "";
     model.player.stream_bitrate = 0;
     model.player.status = reconnecting.message;
@@ -697,8 +679,6 @@ private Elmish.Cmd<Gradio.Message>? update_cast_session_detected (
     model.player.station = station;
     model.player.stream_url = detected.content_id;
     model.config.last_station_id = station.id;
-    model.player.playback_stopped = false;
-    model.player.playback_failed = false;
     // The socket stays down until the adoption lands, so a re-attach must keep
     // saying so instead of dropping back to the station's secondary text.
     if (!model.cast.reconnecting)
@@ -718,7 +698,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_session_detected (
     model.cast.remote_label = "";
     // Promote to the popover label only if adoption actually fails.
     model.cast.pending_label = cast_remote_label (detected);
-    model.player.playing = true;
+    model.player.mark_playing ();
     var adopt = commands.adopt_cast (model.cast.device_id,
         model.cast.effective_host (), model.cast.effective_port (), detected.content_id);
     return Commands.chain (add ?? commands.save_config (),
@@ -739,14 +719,15 @@ private Elmish.Cmd<Gradio.Message>? update_cast_adopted (
     model.cast.pending_label = "";
     model.cast.resume_pending = false;
     model.cast.retry_on_discovery = false;
-    model.player.playback_stopped = false;
-    model.player.playback_failed = false;
     model.cast.error = "";
     model.player.status = adopted.player_state == "PAUSED"
         ? _("Paused on cast device") : "";
     model.cast.status = cast_status_for_player_state (adopted.player_state);
-    model.player.playing = adopted.player_state != "PAUSED" &&
-        adopted.player_state != "IDLE";
+    if (adopted.player_state != "PAUSED" &&
+            adopted.player_state != "IDLE")
+        model.player.mark_playing ();
+    else
+        model.player.mark_paused ();
     // A live adopted session gets the silent metadata reader right away.
     Elmish.Cmd<Gradio.Message>? metadata = null;
     if (model.player.playing) {
@@ -772,8 +753,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_adopt_failed (
     model.cast.status = CastStatus.READY;
     model.cast.attached = false;
     if (was_cast) {
-        model.player.playing = false;
-        model.player.playback_stopped = true;
+        model.player.mark_stopped ();
         model.player.status = "";
         model.player.stream_title = "";
         model.player.stream_bitrate = 0;
@@ -964,9 +944,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_devices_discovered (Gradio.Messa
             // A fresh cast connects again, so a stale re-attach flag would keep
             // the controls inert.
             model.cast.reconnecting = false;
-            model.player.playing = true;
-            model.player.playback_stopped = false;
-            model.player.playback_failed = false;
+            model.player.mark_playing ();
             model.player.status = _("Connecting…");
             return Commands.chain (commands.save_config (),
                 Commands.chain (commands.cast (device.id, device.host,
@@ -976,8 +954,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_devices_discovered (Gradio.Messa
         model.cast.status = CastStatus.FAILED;
         model.cast.error = device != null
             ? _("Nothing is playing") : _("Cast device not found");
-        model.player.playing = false;
-        model.player.playback_stopped = true;
+        model.player.mark_stopped ();
         model.player.status = model.cast.error;
         return commands.release_sleep ();
     }
@@ -1087,9 +1064,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_to_selected (Gradio.Message msg,
     // User action wins over a pending auto-resume.
     model.cast.resume_pending = false;
     model.cast.retry_on_discovery = false;
-    model.player.playing = true;
-    model.player.playback_stopped = false;
-    model.player.playback_failed = false;
+    model.player.mark_playing ();
     model.player.status = _("Connecting…");
     return Commands.chain (commands.save_config (),
         Commands.chain (commands.stop (),
@@ -1102,7 +1077,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_started (Gradio.Message msg, Gra
     if (started == null || started.device_id != model.cast.device_id)
         return null;
     model.cast.status = CastStatus.PLAYING;
-    model.player.playing = true;
+    model.player.mark_playing ();
     model.player.status = "";
     model.cast.attached = true;
     model.cast.resume_pending = false;
@@ -1132,8 +1107,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_stopped (Gradio.Message msg, Gra
     // The stop command can complete after PlayLocal already started the local
     // player; only tear down playback when the cast was still the target.
     if (was_cast) {
-        model.player.playing = false;
-        model.player.playback_stopped = true;
+        model.player.mark_stopped ();
         model.player.stream_title = "";
         model.player.stream_bitrate = 0;
         model.player.status = "";
@@ -1163,8 +1137,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_failed (Gradio.Message msg, Grad
     model.cast.device_volume = -1.0;
     model.cast.error = failed.error;
     if (casting) {
-        model.player.playing = false;
-        model.player.playback_stopped = true;
+        model.player.mark_stopped ();
         model.player.stream_title = "";
         model.player.stream_bitrate = 0;
         model.player.status = "";
@@ -1204,9 +1177,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_lost (Gradio.Message msg, Gradio
             model.player.station != null) {
         model.player.target = PlaybackTarget.LOCAL;
         model.config.cast_mode = false;
-        model.player.playing = true;
-        model.player.playback_stopped = false;
-        model.player.playback_failed = false;
+        model.player.mark_playing ();
         model.player.stream_title = "";
         model.player.stream_bitrate = 0;
         model.player.status = _("Connecting…");
@@ -1217,9 +1188,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_lost (Gradio.Message msg, Gradio
                 Commands.chain (commands.play (model.player.station),
                     commands.inhibit_sleep ())));
     }
-    model.player.playing = false;
-    model.player.playback_stopped = true;
-    model.player.playback_failed = false;
+    model.player.mark_stopped ();
     model.player.stream_title = "";
     model.player.stream_bitrate = 0;
     model.player.status = lost.error;
@@ -1282,8 +1251,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_paused (Gradio.Message msg, Grad
     model.cast.attached = true;
     model.cast.reconnecting = false;
     model.cast.status = CastStatus.PAUSED;
-    model.player.playing = false;
-    model.player.playback_stopped = false;
+    model.player.mark_paused ();
     model.player.status = _("Paused on cast device");
     // A paused session ends the resume attempt: no further discovery retry.
     model.cast.resume_pending = false;
@@ -1299,8 +1267,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_buffering (Gradio.Message msg, G
     model.cast.status = CastStatus.BUFFERING;
     model.cast.attached = true;
     model.cast.reconnecting = false;
-    model.player.playing = true;
-    model.player.playback_stopped = false;
+    model.player.mark_playing ();
     model.player.status = _("Buffering…");
     // The media session is live again (possibly after a pause), so keep the
     // inhibitor held and resume the metadata reader.
@@ -1315,9 +1282,7 @@ private Elmish.Cmd<Gradio.Message>? update_stop_cast (Gradio.Message msg, Gradio
         return null;
     if (model.cast.device_id == null || model.cast.device_id == "")
         return null;
-    model.player.playing = false;
-    model.player.playback_stopped = true;
-    model.player.playback_failed = false;
+    model.player.mark_stopped ();
     model.player.stream_title = "";
     model.player.stream_bitrate = 0;
     model.player.status = "";
@@ -1359,9 +1324,7 @@ private Elmish.Cmd<Gradio.Message>? update_play_local (Gradio.Message msg, Gradi
             model.cast.effective_port ()) : null;
     if (model.player.station == null)
         return Commands.chain (stop_meta, Commands.chain (save, stop_cast_cmd));
-    model.player.playing = true;
-    model.player.playback_stopped = false;
-    model.player.playback_failed = false;
+    model.player.mark_playing ();
     model.player.status = _("Connecting…");
     return Commands.chain (stop_meta,
         Commands.chain (save,
