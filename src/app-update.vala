@@ -271,14 +271,11 @@ private Elmish.Cmd<Gradio.Message>? update_model (Gradio.Message msg, Gradio.App
             return update_set_cast_track_titles (msg, model, commands);
         case MessageKind.SET_CAST_TRACK_TITLES_INTERVAL:
             return update_set_cast_track_titles_interval (msg, model, commands);
-        default:
-            // Vala enums are not exhaustiveness-checked. Keep a loud failure
-            // here so a MessageKind added without an update case cannot
-            // silently no-op.
-            assert_not_reached ();
     }
 
-    return null;
+    // No default: valac warns if a MessageKind has no case. The assertion
+    // still catches an impossible unknown kind at runtime.
+    assert_not_reached ();
 }
 
 private Elmish.Cmd<Gradio.Message>? update_set_view (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
