@@ -43,7 +43,12 @@ namespace Gradio {
                 status == CastStatus.PAUSED;
         }
 
+        // A receiver that drops the sender again right after every attach is not
+        // recovering. Retrying forever would keep every cast control inert, so
+        // after a few quick drops the cast is reported lost.
         public const int MAX_RECONNECTS = 3;
+        // Drops further apart than this are separate incidents, not a flapping
+        // loop: a cast that played for a while starts a fresh streak.
         public const int64 RECONNECT_STREAK_US = 120 * 1000000L;
 
         public string effective_host () {

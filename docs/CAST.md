@@ -85,7 +85,7 @@ declares the cast lost after 30 s of silence. Receiver states map to
 `CastLostMessage` (`CastStatus.LOST|PAUSED|BUFFERING`).
 
 On startup `cast_mode` restores `PlaybackTarget.CAST` and, with
-`resume_playback`, the last station is re-cast once (`cast_resume_pending`
+`resume_playback`, the last station is re-cast once (`model.cast.resume_pending`
 allows a single re-discovery while the device is not reachable yet). Stopping
 playback while casting clears `cast_mode` and returns to local output; a cast
 lost with `cast_loss_action = WAIT` keeps `PlaybackTarget.CAST` so Play can
@@ -104,7 +104,7 @@ Adoption rules:
   the station is re-added to the library when missing, and play/pause/stop
   control the live session.
 - A session without a usable URL, or one detected while local playback is
-  already running, is only shown in the cast popover (`cast_remote_label`).
+  already running, is only shown in the cast popover (`model.cast.remote_label`).
 - A failed adoption never falls back to re-loading the station: that would
   restart the stream the device is already playing.
 - A probe that reports no `media.metadata` (the common case) does not erase the
@@ -125,7 +125,7 @@ A dropped sender socket is not a lost cast: the receiver keeps the media
 session playing. The service re-probes the device and re-attaches without a new
 `LOAD`, and only reports `CastLostMessage` when the probe finds no live,
 adoptable session or the re-attach fails. While the re-attach is in flight
-(`cast_reconnecting`) no command can reach the device, so play/pause, Stop, Play
+(`model.cast.reconnecting`) no command can reach the device, so play/pause, Stop, Play
 on this computer, Stop casting and removing the station are ignored (the player
 bar and the cast popover disable their buttons, and removing the casted station
 sets a status message) and volume changes stay local; the receiver's reported
