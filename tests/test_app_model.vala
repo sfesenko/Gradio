@@ -19,14 +19,14 @@ void test_find_station_prefers_library () {
     var model = make_model ();
     var library = make_station ("x");
     model.config.stations.add (library);
-    model.search_results.add (make_station ("x"));
+    model.search.results.add (make_station ("x"));
     assert (model.find_station ("x") == library);
 }
 
 void test_find_station_searches_discover_sources () {
     var model = make_model ();
     var new_station = make_station ("new");
-    model.discover_new.add (new_station);
+    model.discover.new_stations.add (new_station);
     assert (model.find_station ("new") == new_station);
     assert (model.find_station ("missing") == null);
 }
@@ -34,11 +34,11 @@ void test_find_station_searches_discover_sources () {
 void test_searchable_stations_dedupes_in_scan_order () {
     var model = make_model ();
     model.config.stations.add (make_station ("x"));
-    model.search_results.add (make_station ("x"));
-    model.search_results.add (make_station ("y"));
-    model.discover_popular.add (make_station ("z"));
-    model.discover_new.add (make_station ("z"));
-    model.discover_new.add (make_station ("w"));
+    model.search.results.add (make_station ("x"));
+    model.search.results.add (make_station ("y"));
+    model.discover.popular.add (make_station ("z"));
+    model.discover.new_stations.add (make_station ("z"));
+    model.discover.new_stations.add (make_station ("w"));
 
     var ids = new GLib.StringBuilder ();
     foreach (var station in model.searchable_stations ())

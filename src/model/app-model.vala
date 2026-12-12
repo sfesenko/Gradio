@@ -14,12 +14,7 @@ public class Gradio.AppModel {
     private uint library_order_revision = 0;
     private LibrarySortMode library_order_sort = LibrarySortMode.CUSTOM;
     private bool library_order_descending = false;
-    public GLib.GenericArray<RadioStation> search_results = new GLib.GenericArray<RadioStation> ();
-    public string search_query = "";
-    public bool search_active = false;
-    public bool searching = false;
-    public string? search_error = null;
-    public uint search_generation = 0;
+    public SearchState search = new SearchState ();
     public RadioStation? current_station = null;
     public bool playing = false;
     // True after an explicit stop (stop button, MPRIS Stop, station removal)
@@ -46,19 +41,9 @@ public class Gradio.AppModel {
     public GLib.HashTable<string, string> favicon_sources = new GLib.HashTable<string, string> (str_hash, str_equal);
     public GLib.HashTable<string, bool> voted_ids = new GLib.HashTable<string, bool> (str_hash, str_equal);
     public GLib.HashTable<string, bool> votes_pending = new GLib.HashTable<string, bool> (str_hash, str_equal);
-    public string[] filter_countries = {};
-    public string[] filter_languages = {};
-    public string[] filter_tags = {};
     public bool server_ready = false;
     public string? server_error = null;
-    public GLib.GenericArray<RadioStation> discover_popular =
-        new GLib.GenericArray<RadioStation> ();
-    public GLib.GenericArray<RadioStation> discover_new =
-        new GLib.GenericArray<RadioStation> ();
-    public bool discover_loading = false;
-    public string? discover_error = null;
-    public uint discover_generation = 0;
-    public int discover_pending = 0;
+    public DiscoverState discover = new DiscoverState ();
     public PlaybackTarget playback_target = PlaybackTarget.LOCAL;
     public CastState cast = new CastState ();
     public string current_stream_url = "";
@@ -136,13 +121,13 @@ public class Gradio.AppModel {
         var found = find_in (this.config.stations, id);
         if (found != null)
             return found;
-        found = find_in (this.search_results, id);
+        found = find_in (this.search.results, id);
         if (found != null)
             return found;
-        found = find_in (this.discover_popular, id);
+        found = find_in (this.discover.popular, id);
         if (found != null)
             return found;
-        return find_in (this.discover_new, id);
+        return find_in (this.discover.new_stations, id);
     }
 
     private void append_unique (GLib.GenericArray<RadioStation> target,
@@ -161,28 +146,20 @@ public class Gradio.AppModel {
         var result = new GLib.GenericArray<RadioStation> ();
         var seen = new GLib.HashTable<string, bool> (str_hash, str_equal);
         append_unique (result, seen, this.config.stations);
-        append_unique (result, seen, this.search_results);
-        append_unique (result, seen, this.discover_popular);
-        append_unique (result, seen, this.discover_new);
+        append_unique (result, seen, this.search.results);
+        append_unique (result, seen, this.discover.popular);
+        append_unique (result, seen, this.discover.new_stations);
         return result;
-    }
-
-    public bool discover_has_results () {
-        return discover_popular.length > 0 || discover_new.length > 0;
-    }
-
-    public bool discover_should_show_error () {
-        return discover_error != null && !discover_has_results ();
     }
 
     public string[] filter_options (SearchFilterKind field) {
         switch (field) {
             case SearchFilterKind.COUNTRY:
-                return filter_countries;
+                return search.filter_countries;
             case SearchFilterKind.LANGUAGE:
-                return filter_languages;
+                return search.filter_languages;
             case SearchFilterKind.TAG:
-                return filter_tags;
+                return search.filter_tags;
             default:
                 return {};
         }

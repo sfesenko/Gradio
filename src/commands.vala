@@ -2,7 +2,16 @@
 
 namespace Gradio {
 
-    public class Commands : GLib.Object {
+    public interface SearchCommands : GLib.Object {
+        public abstract Elmish.Cmd<Message>? search (string query, uint generation);
+        public abstract Elmish.Cmd<Message>? discover (uint generation);
+        public abstract Elmish.Cmd<Message>? discover_server ();
+        public abstract Elmish.Cmd<Message>? load_filter_options ();
+        public abstract Elmish.Cmd<Message>? load_favicons (GLib.GenericArray<RadioStation> stations);
+        public abstract Elmish.Cmd<Message>? save_config ();
+    }
+
+    public class Commands : GLib.Object, SearchCommands {
         public virtual Elmish.Cmd<Message>? search (string query, uint generation) { return null; }
         public virtual Elmish.Cmd<Message>? play (RadioStation station) { return null; }
         public virtual Elmish.Cmd<Message>? stop () { return null; }

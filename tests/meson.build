@@ -5,6 +5,7 @@ test_deps = [
 test_update = executable('test_update',
   'test_update.vala',
   'test_cast_update.vala',
+  'test_search_update.vala',
   'update_fixtures.vala',
   dependencies: [test_deps, lib_core_dep],
 )
@@ -39,6 +40,12 @@ test_cast_state = executable('test_cast_state',
   dependencies: [test_deps, lib_core_dep],
 )
 test('cast-state', test_cast_state)
+
+test_search_state = executable('test_search_state',
+  'test_search_state.vala',
+  dependencies: [test_deps, lib_core_dep],
+)
+test('search-state', test_search_state)
 
 test_http = executable('test_http',
   'test_http.vala',
