@@ -25,8 +25,9 @@ elmish; the view mutates GTK widgets directly.
 
 | Piece | File | Pure? |
 |---|---|---|
-| `Message`, `AppModel` | `src/model/messages.vala` | yes |
-| `updateModel` | `src/app-update.vala` | yes |
+| `Message` | `src/model/messages.vala`, `src/model/search-messages.vala` | yes |
+| `AppModel` + nested state | `src/model/app-model.vala`, `src/model/cast-state.vala`, `src/model/search-state.vala` | yes |
+| `updateModel` | `src/app-update.vala`, `src/update/search-update.vala` | yes |
 | `Commands` (command factory) | `src/commands.vala` | yes |
 | `ElmishProgram`, `Cmd`, `Sub` | `src/elmish.vala` | yes |
 | `AppRuntime` (IO implementation) | `src/app-runtime.vala` | no (IO) |
@@ -43,8 +44,11 @@ libsoup and GStreamer but still need no display.
 ## Gradio state and IO
 
 `AppModel` holds view state (`LIBRARY`/`ADD_STATION`), `AppConfig` (settings +
-stations), search results, current station, playback state, stream metadata,
-and details selection.
+stations), current station, playback state, stream metadata, and details
+selection. Closely coupled state is grouped into small objects where the group
+enforces an invariant: `model.cast` (`CastState`), `model.search`
+(`SearchState`), and `model.discover` (`DiscoverState`). Simple view fields stay
+flat on `AppModel`.
 
 - **Stations:** `RadioStation` adds `state`, `is_local`, and `orphaned` to
   radio-browser metadata. Local stations use `local-<uuid>` IDs and are
@@ -126,6 +130,31 @@ result re-enters the loop as a message, so the view never handles IO results.
 `program.add_subscription(sub)` runs an app-lifetime source with `dispatch`.
 Components can own their message type; `Cmd.map` lifts a child command into the
 parent's message space (see `src/elmish.vala`).
+
+## Feature slices
+
+Large features get their own message, state, update, and test files, but keep
+one central dispatcher and one `MessageKind` enum. Search/discover is the
+reference slice: `search-messages.vala`, `search-state.vala`,
+`update/search-update.vala`, and `test_search_update.vala`. `updateModel` keeps
+the single compiler-checked switch; moved handlers are `internal`, not a second
+dispatch layer. There is no per-feature enum and no per-feature `Message` base.
+
+Handlers take the narrowest command capability they use. Search/discover
+handlers take `SearchCommands` instead of the full `Commands`; `Commands` and
+`AppRuntime` implement every capability, so production wiring stays unchanged
+and the recording fakes keep working. Add a capability interface when a
+feature's handler set stops touching most of `Commands`, not for symmetry.
+
+Nested state (`CastState`, `SearchState`, `DiscoverState`) is used when it
+prevents illegal field combinations or owns a decision rule (cast reconnect
+policy, discover error gating). Do not nest a group just to shorten
+`AppModel`; simple fields stay flat.
+
+**Do not:** replace messages with MVVM setters/bindings, generate messages or
+add a visitor hierarchy, reintroduce a `default` case in `updateModel`, or
+rewrite `StationList` to `ListStore` as part of a model refactor. Each was
+evaluated and rejected or deferred; see the structure refactor notes.
 
 ## updateView: the imperative half
 
