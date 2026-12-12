@@ -5,15 +5,7 @@ using Cast;
 public class Gradio.AppModel {
     public ViewMode view = ViewMode.LIBRARY;
     public AppConfig config;
-    // Sorted view of config.stations. config.stations stays in custom order
-    // (the persisted source of truth); this array is rebuilt only when the
-    // library or the sort settings change.
-    public GLib.GenericArray<RadioStation> library_order =
-        new GLib.GenericArray<RadioStation> ();
-    public uint library_revision = 0;
-    private uint library_order_revision = 0;
-    private LibrarySortMode library_order_sort = LibrarySortMode.CUSTOM;
-    private bool library_order_descending = false;
+    public LibraryState library = new LibraryState ();
     public SearchState search = new SearchState ();
     public RadioStation? current_station = null;
     public bool playing = false;
@@ -37,10 +29,6 @@ public class Gradio.AppModel {
     public string player_status = "";
     // App-wide feedback ("Exported 10 stations", …) shown in the status bar.
     public string status_message = "";
-    public GLib.HashTable<string, string> favicons = new GLib.HashTable<string, string> (str_hash, str_equal);
-    public GLib.HashTable<string, string> favicon_sources = new GLib.HashTable<string, string> (str_hash, str_equal);
-    public GLib.HashTable<string, bool> voted_ids = new GLib.HashTable<string, bool> (str_hash, str_equal);
-    public GLib.HashTable<string, bool> votes_pending = new GLib.HashTable<string, bool> (str_hash, str_equal);
     public bool server_ready = false;
     public string? server_error = null;
     public DiscoverState discover = new DiscoverState ();
@@ -70,42 +58,7 @@ public class Gradio.AppModel {
         } else {
             config.cast_mode = false;
         }
-        ensure_library_order ();
-    }
-
-    // Call whenever the library contents or any field used by
-    // StationSort.sort_library() change. config.stations itself is never
-    // reordered by sorting; custom order stays intact for drag-and-drop.
-    public void invalidate_library_order () {
-        library_revision++;
-    }
-
-    // Kept O(1) for unrelated messages: the cached array is reused unless the
-    // revision, the sort mode, or the descending flag changed. The length
-    // check also catches direct config mutations made by tests.
-    public void ensure_library_order () {
-        if (library_order_revision == library_revision &&
-                library_order_sort == config.library_sort &&
-                library_order_descending == config.library_sort_descending &&
-                library_order.length == config.stations.length)
-            return;
-        library_order = StationSort.sort_library (config.stations,
-            config.library_sort, config.library_sort_descending);
-        library_order_revision = library_revision;
-        library_order_sort = config.library_sort;
-        library_order_descending = config.library_sort_descending;
-    }
-
-    public string? favicon_for (RadioStation station) {
-        if (station.favicon == "")
-            return null;
-        unowned string? source = favicon_sources.lookup (station.id);
-        if (source == null || source != station.favicon)
-            return null;
-        unowned string? path = favicons.lookup (station.id);
-        if (path == null || path == "")
-            return null;
-        return path;
+        library.ensure_order (config);
     }
 
     private RadioStation? find_in (GLib.GenericArray<RadioStation> stations, string id) {

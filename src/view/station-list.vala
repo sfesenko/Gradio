@@ -131,7 +131,7 @@ namespace Gradio {
                 if (row == null)
                     continue;
                 row.set_drag_enabled (reorderable);
-                row.set_favicon (model.favicon_for (station));
+                row.set_favicon (model.library.favicon_for (station));
                 if (mode == StationRowMode.LIBRARY) {
                     bool is_current = model.current_station != null &&
                         model.current_station.id == station.id;

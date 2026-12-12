@@ -70,9 +70,9 @@ namespace Gradio {
         }
 
         public void update (AppModel model) {
-            bool empty = model.library_order.length == 0;
+            bool empty = model.library.order.length == 0;
             stack.set_visible_child_name (empty ? "empty" : "list");
-            list.update (model.library_order, model);
+            list.update (model.library.order, model);
             details_revealer.reveal_child = model.details_visible;
             details_panel.update (model.details_station, model);
         }

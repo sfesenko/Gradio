@@ -193,27 +193,27 @@ void test_library_order_tracks_library_and_sort () {
     updateModel (new AddStationMessage (a), model, commands);
 
     // Custom order follows config.stations.
-    assert (model.library_order.get (0).id == "b");
-    assert (model.library_order.get (1).id == "c");
-    assert (model.library_order.get (2).id == "a");
+    assert (model.library.order.get (0).id == "b");
+    assert (model.library.order.get (1).id == "c");
+    assert (model.library.order.get (2).id == "a");
 
     // Unrelated messages reuse the cached order.
     updateModel (new SetVolumeMessage (0.5), model, commands);
-    assert (model.library_order.get (0).id == "b");
+    assert (model.library.order.get (0).id == "b");
 
     updateModel (new SetLibrarySortMessage (LibrarySortMode.NAME, false), model, commands);
-    assert (model.library_order.get (0).id == "a");
-    assert (model.library_order.get (1).id == "b");
-    assert (model.library_order.get (2).id == "c");
+    assert (model.library.order.get (0).id == "a");
+    assert (model.library.order.get (1).id == "b");
+    assert (model.library.order.get (2).id == "c");
 
     updateModel (new SetLibrarySortMessage (LibrarySortMode.NAME, true), model, commands);
-    assert (model.library_order.get (0).id == "c");
+    assert (model.library.order.get (0).id == "c");
 
     updateModel (new SetLibrarySortMessage (LibrarySortMode.CUSTOM, false), model, commands);
     updateModel (new MoveStationMessage ("a", "c", false), model, commands);
-    assert (model.library_order.get (0).id == "b");
-    assert (model.library_order.get (1).id == "a");
-    assert (model.library_order.get (2).id == "c");
+    assert (model.library.order.get (0).id == "b");
+    assert (model.library.order.get (1).id == "a");
+    assert (model.library.order.get (2).id == "c");
 }
 
 void test_library_order_updates_after_local_edit () {
@@ -229,7 +229,7 @@ void test_library_order_updates_after_local_edit () {
     edited.name = "Alpha";
     updateModel (new UpdateLocalStationMessage (edited), model, commands);
 
-    assert (model.library_order.get (0).name == "Alpha");
+    assert (model.library.order.get (0).name == "Alpha");
 }
 
 void test_vote_starts_command () {
@@ -241,8 +241,8 @@ void test_vote_starts_command () {
     assert (cmd != null);
     assert (commands.vote_calls == 1);
     assert (commands.last_vote_id == "u1");
-    assert (model.votes_pending.contains ("u1"));
-    assert (!model.voted_ids.contains ("u1"));
+    assert (model.library.votes_pending.contains ("u1"));
+    assert (!model.library.voted_ids.contains ("u1"));
 }
 
 void test_vote_unknown_station_is_ignored () {
@@ -258,7 +258,7 @@ void test_vote_duplicate_is_ignored () {
     var model = make_model ();
     var commands = new RecordingCommands ();
     model.config.add_station (make_station ("u1"));
-    model.voted_ids.set ("u1", true);
+    model.library.voted_ids.set ("u1", true);
 
     var cmd = updateModel (new VoteStationMessage ("u1"), model, commands);
     assert (cmd == null);
@@ -271,15 +271,15 @@ void test_vote_success_marks_voted_and_updates_count () {
     var station = make_station ("u1");
     station.votes = 3;
     model.config.add_station (station);
-    model.votes_pending.set ("u1", true);
+    model.library.votes_pending.set ("u1", true);
 
     var updated = make_station ("u1");
     updated.votes = 4;
     var cmd = updateModel (new VoteSucceededMessage ("u1", updated), model, commands);
 
     assert (cmd == null);
-    assert (model.voted_ids.contains ("u1"));
-    assert (!model.votes_pending.contains ("u1"));
+    assert (model.library.voted_ids.contains ("u1"));
+    assert (!model.library.votes_pending.contains ("u1"));
     assert (station.votes == 4);
     assert (model.status_message == "Thanks for voting");
 }
@@ -290,7 +290,7 @@ void test_vote_success_without_station_increments_count () {
     var station = make_station ("u1");
     station.votes = 3;
     model.config.add_station (station);
-    model.votes_pending.set ("u1", true);
+    model.library.votes_pending.set ("u1", true);
 
     updateModel (new VoteSucceededMessage ("u1", null), model, commands);
     assert (station.votes == 4);
@@ -300,11 +300,11 @@ void test_vote_failure_reports_and_clears_pending () {
     var model = make_model ();
     var commands = new RecordingCommands ();
     model.config.add_station (make_station ("u1"));
-    model.votes_pending.set ("u1", true);
+    model.library.votes_pending.set ("u1", true);
 
     updateModel (new VoteFailedMessage ("u1", "try later"), model, commands);
-    assert (!model.votes_pending.contains ("u1"));
-    assert (!model.voted_ids.contains ("u1"));
+    assert (!model.library.votes_pending.contains ("u1"));
+    assert (!model.library.voted_ids.contains ("u1"));
     assert (model.status_message == "try later");
 }
 
@@ -723,7 +723,7 @@ void test_favicon_loaded_stores_for_known_station () {
 
     updateModel (new FaviconLoadedMessage ("u1", station.favicon, "/cache/u1.png"), model, commands);
 
-    assert (model.favicon_for (station) == "/cache/u1.png");
+    assert (model.library.favicon_for (station) == "/cache/u1.png");
 }
 
 void test_favicon_loaded_rejects_stale_url () {
@@ -734,8 +734,8 @@ void test_favicon_loaded_rejects_stale_url () {
 
     updateModel (new FaviconLoadedMessage ("u1", "https://old.test/u1", "/cache/u1.png"), model, commands);
 
-    assert (model.favicons.size () == 0);
-    assert (model.favicon_for (station) == null);
+    assert (model.library.favicons.size () == 0);
+    assert (model.library.favicon_for (station) == null);
 }
 
 void test_favicon_loaded_stores_for_discover_station () {
@@ -746,7 +746,7 @@ void test_favicon_loaded_stores_for_discover_station () {
 
     updateModel (new FaviconLoadedMessage ("d1", station.favicon, "/cache/d1.png"), model, commands);
 
-    assert (model.favicon_for (station) == "/cache/d1.png");
+    assert (model.library.favicon_for (station) == "/cache/d1.png");
 }
 
 void test_favicon_loaded_ignores_unknown_station () {
@@ -756,7 +756,7 @@ void test_favicon_loaded_ignores_unknown_station () {
     updateModel (new FaviconLoadedMessage ("missing", "https://example.test/x", "/cache/x.png"),
         model, commands);
 
-    assert (model.favicons.size () == 0);
+    assert (model.library.favicons.size () == 0);
 }
 
 void test_favicon_failure_uses_fallback () {
@@ -767,7 +767,7 @@ void test_favicon_failure_uses_fallback () {
 
     updateModel (new FaviconLoadedMessage ("u1", station.favicon, ""), model, commands);
 
-    assert (model.favicon_for (station) == null);
+    assert (model.library.favicon_for (station) == null);
 }
 
 void test_favicon_loaded_ignores_station_without_favicon () {
@@ -780,8 +780,8 @@ void test_favicon_loaded_ignores_station_without_favicon () {
     updateModel (new FaviconLoadedMessage ("u1", "https://example.test/x.png", "/cache/x.png"),
         model, commands);
 
-    assert (model.favicons.size () == 0);
-    assert (model.favicon_for (station) == null);
+    assert (model.library.favicons.size () == 0);
+    assert (model.library.favicon_for (station) == null);
 }
 
 void test_favicon_stale_source_is_not_rendered () {
@@ -793,7 +793,7 @@ void test_favicon_stale_source_is_not_rendered () {
     updateModel (new FaviconLoadedMessage ("u1", station.favicon, "/cache/u1.png"), model, commands);
     station.favicon = "https://example.test/changed.png";
 
-    assert (model.favicon_for (station) == null);
+    assert (model.library.favicon_for (station) == null);
 }
 
 void test_clear_favicon_cache () {
@@ -801,13 +801,13 @@ void test_clear_favicon_cache () {
     var commands = new RecordingCommands ();
     var station = make_station ("u1");
     model.config.add_station (station);
-    model.favicons.set ("u1", "/cache/u1.png");
-    model.favicon_sources.set ("u1", station.favicon);
+    model.library.favicons.set ("u1", "/cache/u1.png");
+    model.library.favicon_sources.set ("u1", station.favicon);
 
     updateModel (new ClearFaviconCacheMessage (), model, commands);
 
-    assert (model.favicons.size () == 0);
-    assert (model.favicon_sources.size () == 0);
+    assert (model.library.favicons.size () == 0);
+    assert (model.library.favicon_sources.size () == 0);
     assert (commands.clear_favicon_calls == 1);
     assert (commands.favicon_calls == 1);
     assert (model.status_message == "Favicon cache cleared");
@@ -1268,7 +1268,7 @@ void test_vote_local_station_is_rejected () {
     var cmd = updateModel (new VoteStationMessage ("local-1"), model, commands);
     assert (cmd == null);
     assert (commands.vote_calls == 0);
-    assert (model.votes_pending.size () == 0);
+    assert (model.library.votes_pending.size () == 0);
 }
 
 

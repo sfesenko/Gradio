@@ -19,7 +19,7 @@ private Elmish.Cmd<Gradio.Message>? stop_and_leave_background (Gradio.AppModel m
 
 public Elmish.Cmd<Gradio.Message>? updateModel (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
     var command = update_model (msg, model, commands);
-    model.ensure_library_order ();
+    model.library.ensure_order (model.config);
     return command;
 }
 
@@ -327,7 +327,7 @@ private Elmish.Cmd<Gradio.Message>? update_stations_imported (Gradio.Message msg
             summary.imported, summary.skipped);
     if (summary.imported == 0)
         return null;
-    model.invalidate_library_order ();
+    model.library.invalidate ();
     return commands.save_config ();
 }
 
@@ -386,7 +386,7 @@ private Elmish.Cmd<Gradio.Message>? update_add_station (Gradio.Message msg, Grad
         return null;
     }
     if (model.config.add_station (add.station)) {
-        model.invalidate_library_order ();
+        model.library.invalidate ();
         model.status_message = _("Added %s").printf (add.station.name);
         return commands.save_config ();
     }
@@ -420,7 +420,7 @@ private Elmish.Cmd<Gradio.Message>? update_add_local_station (Gradio.Message msg
     if (local.original_url == "")
         local.original_url = local.url;
     model.config.add_station (local);
-    model.invalidate_library_order ();
+    model.library.invalidate ();
     model.status_message = _("Added %s").printf (local.name);
     return commands.save_config ();
 }
@@ -457,7 +457,7 @@ private Elmish.Cmd<Gradio.Message>? update_update_local_station (Gradio.Message 
         existing.codec = update_local.station.codec.strip ();
     if (update_local.station.bitrate > 0)
         existing.bitrate = update_local.station.bitrate;
-    model.invalidate_library_order ();
+    model.library.invalidate ();
     model.status_message = _("Saved %s").printf (existing.name);
     return commands.save_config ();
 }
@@ -506,7 +506,7 @@ private Elmish.Cmd<Gradio.Message>? update_remove_station (Gradio.Message msg, G
         model.status_message = _("Station not found");
         return null;
     }
-    model.invalidate_library_order ();
+    model.library.invalidate ();
 
     if (model.details_station != null && model.details_station.id == remove.station_id) {
         model.details_station = null;
@@ -559,7 +559,7 @@ private Elmish.Cmd<Gradio.Message>? update_move_station (Gradio.Message msg, Gra
         return null;
     if (!model.config.move_station (move.station_id, move.target_id, move.after))
         return null;
-    model.invalidate_library_order ();
+    model.library.invalidate ();
     return commands.save_config ();
 }
 
@@ -623,7 +623,7 @@ private Elmish.Cmd<Gradio.Message>? update_library_refreshed (Gradio.Message msg
         }
     }
     if (changed) {
-        model.invalidate_library_order ();
+        model.library.invalidate ();
         var save = commands.save_config ();
         if (refreshed.updated.length > 0)
             return Commands.chain (save,
@@ -932,8 +932,8 @@ private Elmish.Cmd<Gradio.Message>? update_favicon_loaded (Gradio.Message msg, G
     var station = model.find_station (loaded.station_id);
     if (station == null || station.favicon != loaded.url)
         return null;
-    model.favicon_sources.set (loaded.station_id, loaded.url);
-    model.favicons.set (loaded.station_id, loaded.path);
+    model.library.favicon_sources.set (loaded.station_id, loaded.url);
+    model.library.favicons.set (loaded.station_id, loaded.path);
     return null;
 }
 
@@ -949,8 +949,8 @@ private Elmish.Cmd<Gradio.Message>? update_favicon_discovered (Gradio.Message ms
 }
 
 private Elmish.Cmd<Gradio.Message>? update_clear_favicon_cache (Gradio.Message msg, Gradio.AppModel model, Gradio.Commands commands) {
-    model.favicons.remove_all ();
-    model.favicon_sources.remove_all ();
+    model.library.favicons.remove_all ();
+    model.library.favicon_sources.remove_all ();
     model.status_message = _("Favicon cache cleared");
     return Commands.chain (commands.clear_favicon_cache (),
         commands.load_favicons (model.searchable_stations ()));
@@ -1059,7 +1059,7 @@ private Elmish.Cmd<Gradio.Message>? update_cast_session_detected (
     if (station == null) {
         station = make_cast_station (detected);
         model.config.add_station (station);
-        model.invalidate_library_order ();
+        model.library.invalidate ();
         add = commands.save_config ();
     }
     // Nothing is playing locally, so a live session on the configured device
@@ -1301,8 +1301,8 @@ private Elmish.Cmd<Gradio.Message>? update_vote_station (Gradio.Message msg, Gra
     var vote = msg as VoteStationMessage;
     if (vote == null || vote.station_id == "")
         return null;
-    if (model.voted_ids.contains (vote.station_id) ||
-            model.votes_pending.contains (vote.station_id))
+    if (model.library.voted_ids.contains (vote.station_id) ||
+            model.library.votes_pending.contains (vote.station_id))
         return null;
     var votable = model.find_station (vote.station_id);
     if (votable == null) {
@@ -1313,7 +1313,7 @@ private Elmish.Cmd<Gradio.Message>? update_vote_station (Gradio.Message msg, Gra
         model.status_message = _("Local stations cannot be voted for");
         return null;
     }
-    model.votes_pending.set (vote.station_id, true);
+    model.library.votes_pending.set (vote.station_id, true);
     model.status_message = _("Voting…");
     return commands.vote (vote.station_id);
 }
@@ -1322,8 +1322,8 @@ private Elmish.Cmd<Gradio.Message>? update_vote_succeeded (Gradio.Message msg, G
     var voted = msg as VoteSucceededMessage;
     if (voted == null)
         return null;
-    model.votes_pending.remove (voted.station_id);
-    model.voted_ids.set (voted.station_id, true);
+    model.library.votes_pending.remove (voted.station_id);
+    model.library.voted_ids.set (voted.station_id, true);
     var voted_station = model.find_station (voted.station_id);
     if (voted_station != null) {
         if (voted.station != null)
@@ -1339,7 +1339,7 @@ private Elmish.Cmd<Gradio.Message>? update_vote_failed (Gradio.Message msg, Grad
     var vote_error = msg as VoteFailedMessage;
     if (vote_error == null)
         return null;
-    model.votes_pending.remove (vote_error.station_id);
+    model.library.votes_pending.remove (vote_error.station_id);
     model.status_message = vote_error.message;
     return null;
 }

@@ -165,8 +165,8 @@ namespace Gradio {
             if (station.homepage != "")
                 homepage_button.set_uri (station.homepage);
 
-            bool voted = model.voted_ids.contains (station.id);
-            bool pending = model.votes_pending.contains (station.id);
+            bool voted = model.library.voted_ids.contains (station.id);
+            bool pending = model.library.votes_pending.contains (station.id);
             vote_button.visible = station.id != "" && !station.is_local;
             vote_button.sensitive = !voted && !pending;
             vote_button.label = voted ? _("Voted") : pending ? _("Voting…") : _("Vote");
