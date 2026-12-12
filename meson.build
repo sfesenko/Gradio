@@ -68,6 +68,7 @@ lib_core_sources = [
   'src/backend/search-provider.vala',
   'src/app-update.vala',
   'src/update/library-update.vala',
+  'src/update/player-update.vala',
   'src/update/search-update.vala',
   'src/cast/cast-service.vala',
   'src/cast/mdns.vala',

@@ -10,6 +10,11 @@ namespace Gradio {
         public abstract Elmish.Cmd<Message>? load_favicons (GLib.GenericArray<RadioStation> stations);
     }
 
+    public interface SleepCommands : GLib.Object {
+        public abstract Elmish.Cmd<Message>? inhibit_sleep ();
+        public abstract Elmish.Cmd<Message>? release_sleep ();
+    }
+
     public interface SearchCommands : GLib.Object, ConfigCommands, FaviconCommands {
         public abstract Elmish.Cmd<Message>? search (string query, uint generation);
         public abstract Elmish.Cmd<Message>? discover (uint generation);
@@ -26,7 +31,13 @@ namespace Gradio {
         public abstract Elmish.Cmd<Message>? vote (string station_id);
     }
 
-    public class Commands : GLib.Object, ConfigCommands, FaviconCommands, SearchCommands, LibraryCommands {
+    public interface PlayerCommands : GLib.Object, SleepCommands {
+        public abstract Elmish.Cmd<Message>? notify_error (string message);
+        public abstract Elmish.Cmd<Message>? notify_now_playing (string station_name, string title);
+    }
+
+    public class Commands : GLib.Object, ConfigCommands, FaviconCommands, SleepCommands,
+            SearchCommands, LibraryCommands, PlayerCommands {
         public virtual Elmish.Cmd<Message>? search (string query, uint generation) { return null; }
         public virtual Elmish.Cmd<Message>? play (RadioStation station) { return null; }
         public virtual Elmish.Cmd<Message>? stop () { return null; }
