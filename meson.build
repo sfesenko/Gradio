@@ -36,6 +36,7 @@ lib_core_sources = [
   'src/elmish.vala',
   'src/model/messages.vala',
   'src/model/app-model.vala',
+  'src/model/cast-state.vala',
   'src/commands.vala',
   'src/app-runtime.vala',
   'src/model/radio-station.vala',

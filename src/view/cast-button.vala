@@ -113,8 +113,8 @@ namespace Gradio {
             var model = app_model;
             if (model == null)
                 return;
-            if (model.cast_devices.length == 0 &&
-                    model.cast_status != CastStatus.DISCOVERING)
+            if (model.cast.devices.length == 0 &&
+                    model.cast.status != CastStatus.DISCOVERING)
                 dispatch (new DiscoverCastDevicesMessage ());
         }
 
@@ -123,11 +123,11 @@ namespace Gradio {
             // Rebuild rows when the device set or any address detail used on
             // selection changed: rows carry the whole device, so a stale host
             // or port would be dispatched.
-            string next = CastDevice.list_signature (model.cast_devices);
+            string next = CastDevice.list_signature (model.cast.devices);
             if (next != device_signature) {
                 device_signature = next;
                 device_list.remove_all ();
-                foreach (var device in model.cast_devices) {
+                foreach (var device in model.cast.devices) {
                     var row = new Gtk.ListBoxRow () { selectable = true };
                     row.set_data ("device", device);
                     row.child = new Gtk.Label (device.name) {
@@ -140,8 +140,8 @@ namespace Gradio {
                 }
             }
             // Mirror the model; suppress the signal for programmatic selection.
-            int selected = CastDevice.index_of (model.cast_devices,
-                model.cast_device_id ?? "");
+            int selected = CastDevice.index_of (model.cast.devices,
+                model.cast.device_id ?? "");
             Gtk.ListBoxRow? selected_row = selected >= 0
                 ? device_list.get_row_at_index (selected) : null;
             if (device_list.get_selected_row () != selected_row) {
@@ -149,7 +149,7 @@ namespace Gradio {
                 device_list.select_row (selected_row);
                 updating_selection = false;
             }
-            switch (model.cast_status) {
+            switch (model.cast.status) {
                 case CastStatus.IDLE:
                     status_label.label = _("Not casting");
                     break;
@@ -157,16 +157,16 @@ namespace Gradio {
                     status_label.label = _("Discovering…");
                     break;
                 case CastStatus.READY:
-                    status_label.label = model.cast_device_name != null
-                        ? _("Ready to cast to %s").printf (model.cast_device_name)
+                    status_label.label = model.cast.device_name != null
+                        ? _("Ready to cast to %s").printf (model.cast.device_name)
                         : _("Ready to cast");
                     break;
                 case CastStatus.CONNECTING:
                     status_label.label = _("Connecting…");
                     break;
                 case CastStatus.PLAYING:
-                    status_label.label = model.cast_device_name != null
-                        ? _("Casting to %s").printf (model.cast_device_name)
+                    status_label.label = model.cast.device_name != null
+                        ? _("Casting to %s").printf (model.cast.device_name)
                         : _("Casting");
                     break;
                 case CastStatus.BUFFERING:
@@ -179,47 +179,47 @@ namespace Gradio {
                     status_label.label = _("Stopped");
                     break;
                 case CastStatus.FAILED:
-                    status_label.label = model.cast_error;
+                    status_label.label = model.cast.error;
                     break;
                 case CastStatus.LOST:
-                    status_label.label = model.cast_error != ""
-                        ? model.cast_error : _("Cast connection lost");
+                    status_label.label = model.cast.error != ""
+                        ? model.cast.error : _("Cast connection lost");
                     break;
             }
-            if (model.cast_reconnecting)
+            if (model.cast.reconnecting)
                 status_label.label = _("Reconnecting…");
-            if (model.cast_remote_label != "" && !model.cast_is_active () &&
-                    !model.cast_reconnecting)
-                status_label.label = model.cast_remote_label;
+            if (model.cast.remote_label != "" && !model.cast_is_active () &&
+                    !model.cast.reconnecting)
+                status_label.label = model.cast.remote_label;
             string cast_tooltip = _("Cast to a device");
-            if (model.cast_reconnecting)
+            if (model.cast.reconnecting)
                 cast_tooltip = _("Reconnecting…");
-            else if (model.cast_status == CastStatus.PLAYING && model.cast_device_name != null)
-                cast_tooltip = _("Casting to %s").printf (model.cast_device_name);
-            else if (model.cast_status == CastStatus.BUFFERING && model.cast_device_name != null)
-                cast_tooltip = _("Buffering on %s").printf (model.cast_device_name);
-            else if (model.cast_status == CastStatus.PAUSED && model.cast_device_name != null)
-                cast_tooltip = _("Paused on %s").printf (model.cast_device_name);
-            else if (model.cast_status == CastStatus.LOST)
+            else if (model.cast.status == CastStatus.PLAYING && model.cast.device_name != null)
+                cast_tooltip = _("Casting to %s").printf (model.cast.device_name);
+            else if (model.cast.status == CastStatus.BUFFERING && model.cast.device_name != null)
+                cast_tooltip = _("Buffering on %s").printf (model.cast.device_name);
+            else if (model.cast.status == CastStatus.PAUSED && model.cast.device_name != null)
+                cast_tooltip = _("Paused on %s").printf (model.cast.device_name);
+            else if (model.cast.status == CastStatus.LOST)
                 cast_tooltip = _("Cast connection lost");
             button.tooltip_text = cast_tooltip;
             if (model.cast_is_active ())
                 button.add_css_class ("cast-active");
             else
                 button.remove_css_class ("cast-active");
-            bool can_change_device = !(model.cast_is_active () || model.cast_attached);
+            bool can_change_device = !(model.cast_is_active () || model.cast.attached);
             discover_button.sensitive = can_change_device;
             device_list.sensitive = can_change_device;
             discover_button.tooltip_text = can_change_device
                 ? _("Discover cast devices")
-                : model.cast_reconnecting
+                : model.cast.reconnecting
                     ? _("Reconnecting…")
                     : _("Stop casting to change device");
             button.icon_name = volume_icon_name (model.config.volume);
             volume_icon.icon_name = volume_icon_name (model.config.volume);
             volume_value.label = volume_percent_text (model.config.volume);
             bool casting = model.playback_target == PlaybackTarget.CAST &&
-                model.cast_attached && !model.cast_reconnecting;
+                model.cast.attached && !model.cast.reconnecting;
             updating_volume = true;
             if (volume_scale.get_value () != model.config.volume)
                 volume_scale.set_value (model.config.volume);
@@ -229,11 +229,11 @@ namespace Gradio {
             // Starting a new cast must stay possible after a loss even though
             // the output is still CAST: only a live session disables it.
             launch_button.sensitive = !model.cast_is_active () &&
-                model.cast_device_id != null && model.current_stream_url != "";
+                model.cast.device_id != null && model.current_stream_url != "";
             stop_button.sensitive = model.playback_target == PlaybackTarget.CAST &&
-                !model.cast_reconnecting;
+                !model.cast.reconnecting;
             local_button.sensitive = model.playback_target == PlaybackTarget.CAST &&
-                !model.cast_reconnecting;
+                !model.cast.reconnecting;
         }
 
         private static string volume_icon_name (double volume) {

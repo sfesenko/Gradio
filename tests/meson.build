@@ -34,6 +34,12 @@ test_app_model = executable('test_app_model',
 )
 test('app-model', test_app_model)
 
+test_cast_state = executable('test_cast_state',
+  'test_cast_state.vala',
+  dependencies: [test_deps, lib_core_dep],
+)
+test('cast-state', test_cast_state)
+
 test_http = executable('test_http',
   'test_http.vala',
   dependencies: [test_deps, lib_core_dep],

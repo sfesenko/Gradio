@@ -20,7 +20,7 @@ void test_cast_mode_restores_cast_target () {
     config.cast_device_name = "Kitchen";
     var model = new AppModel (config);
     assert (model.playback_target == PlaybackTarget.CAST);
-    assert (model.cast_status == CastStatus.READY);
+    assert (model.cast.status == CastStatus.READY);
 }
 
 void test_cast_mode_without_device_falls_back_local () {

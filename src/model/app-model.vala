@@ -60,59 +60,28 @@ public class Gradio.AppModel {
     public uint discover_generation = 0;
     public int discover_pending = 0;
     public PlaybackTarget playback_target = PlaybackTarget.LOCAL;
-    public CastStatus cast_status = CastStatus.IDLE;
-    public string? cast_device_id = null;
-    public string? cast_device_name = null;
-    public string cast_device_host = "";
-    public int cast_port = 8009;
-    public CastDevice[] cast_devices = {};
-    public string cast_error = "";
+    public CastState cast = new CastState ();
     public string current_stream_url = "";
-    public bool cast_resume_pending = false;
-    public bool cast_retry_on_discovery = false;
-    // True while a cast media session is attached and controllable
-    // (started by Gradio or adopted from the device).
-    public bool cast_attached = false;
-    // True while a dropped sender socket is being re-probed and re-attached: no
-    // command can reach the receiver, so every cast control is inert.
-    public bool cast_reconnecting = false;
-    // Sender drops seen in quick succession and the monotonic time of the last
-    // one. A receiver that drops the sender again right after every attach
-    // would otherwise keep the app reconnecting forever.
-    public int cast_reconnect_attempts = 0;
-    public int64 cast_reconnect_last_us = 0;
-    // Last level the receiver reported, or -1 before the first report. Used to
-    // drop a duplicate report, not to decide whether a change is real.
-    public double cast_device_volume = -1.0;
-    // Device is casting something Gradio is not controlling (no usable URL).
-    public string cast_remote_label = "";
-    // Label kept while adoption is in flight, used if it fails.
-    public string cast_pending_label = "";
 
     // The cast is the current output and a media session is live or starting.
     // Stopped/lost/failed casts keep playback_target = CAST for a later
     // restart, but must not look active. This is not the volume-control gate:
-    // volume is pushed only while cast_attached.
+    // volume is pushed only while cast.attached.
     public bool cast_is_active () {
-        if (playback_target != PlaybackTarget.CAST)
-            return false;
-        return cast_status == CastStatus.CONNECTING ||
-            cast_status == CastStatus.PLAYING ||
-            cast_status == CastStatus.BUFFERING ||
-            cast_status == CastStatus.PAUSED;
+        return playback_target == PlaybackTarget.CAST && cast.is_active ();
     }
 
     public AppModel (AppConfig config) {
         this.config = config;
-        this.cast_device_id = config.cast_device_id != ""
+        this.cast.device_id = config.cast_device_id != ""
             ? config.cast_device_id : null;
-        this.cast_device_name = config.cast_device_name != ""
+        this.cast.device_name = config.cast_device_name != ""
             ? config.cast_device_name : null;
-        this.cast_device_host = config.cast_host;
-        this.cast_port = config.cast_port;
-        if (config.cast_mode && this.cast_device_id != null) {
+        this.cast.host = config.cast_host;
+        this.cast.port = config.cast_port;
+        if (config.cast_mode && this.cast.device_id != null) {
             this.playback_target = PlaybackTarget.CAST;
-            this.cast_status = CastStatus.READY;
+            this.cast.status = CastStatus.READY;
         } else {
             config.cast_mode = false;
         }
