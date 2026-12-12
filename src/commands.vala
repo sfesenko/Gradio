@@ -51,8 +51,16 @@ namespace Gradio {
         public abstract Elmish.Cmd<Message>? sync_cast (string device_id, string host, int port);
     }
 
+    public interface ShellCommands : GLib.Object, ConfigCommands, VolumeCommands {
+        public abstract Elmish.Cmd<Message>? background_on_close ();
+        public abstract Elmish.Cmd<Message>? quit_application ();
+        public abstract Elmish.Cmd<Message>? release_background ();
+        public abstract Elmish.Cmd<Message>? set_cast_volume (double volume);
+    }
+
     public class Commands : GLib.Object, ConfigCommands, FaviconCommands, SleepCommands,
-            VolumeCommands, SearchCommands, LibraryCommands, PlayerCommands, CastCommands {
+            VolumeCommands, SearchCommands, LibraryCommands, PlayerCommands, CastCommands,
+            ShellCommands {
         public virtual Elmish.Cmd<Message>? search (string query, uint generation) { return null; }
         public virtual Elmish.Cmd<Message>? play (RadioStation station) { return null; }
         public virtual Elmish.Cmd<Message>? stop () { return null; }

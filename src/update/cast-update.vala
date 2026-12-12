@@ -20,6 +20,8 @@ private Elmish.Cmd<Gradio.Message>? update_cast_metadata (Gradio.Message msg,
     return apply_stream_metadata (model, commands, metadata.title);
 }
 
+// Layer 2 is optional: when enabled, a silent local pipeline reads the
+// casted stream's ICY tags because the receiver exposes no metadata.
 private Elmish.Cmd<Gradio.Message>? start_cast_metadata_if_enabled (
         Gradio.AppModel model, Gradio.CastCommands commands) {
     if (!model.config.cast_track_titles || model.player.stream_url == "" ||

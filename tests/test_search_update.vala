@@ -493,7 +493,47 @@ void test_clearing_filters_requests_discover_when_empty () {
     assert (model.discover.loading);
 }
 
+void test_clearing_last_filter_stops_filter_search () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    model.view = ViewMode.ADD_STATION;
+    model.config.search_filters.country = "Ukraine";
+    model.search.active = true;
+    model.search.results.add (make_station ("u1"));
+    model.search.searching = true;
+    model.search.generation = 2;
+
+    updateModel (new SetSearchFilterMessage (SearchFilterKind.COUNTRY, ""), model, commands);
+
+    assert (model.config.search_filters.is_empty ());
+    assert (commands.save_calls == 1);
+    assert (commands.search_calls == 0);
+    assert (model.search.active == false);
+    assert (model.search.results.length == 0);
+    assert (model.search.searching == false);
+    assert (model.search.generation == 3);
+}
+
+void test_request_discover () {
+    var model = make_model ();
+    var commands = new RecordingCommands ();
+    model.discover.popular.add (make_station ("old"));
+    model.discover.error = "old";
+
+    var cmd = updateModel (new RequestDiscoverMessage (), model, commands);
+    assert (cmd != null);
+    assert (commands.discover_calls == 1);
+    assert (commands.last_discover_generation == model.discover.generation);
+    assert (model.discover.popular.length == 0);
+    assert (model.discover.new_stations.length == 0);
+    assert (model.discover.loading);
+    assert (model.discover.pending == 2);
+    assert (model.discover.error == null);
+}
+
 void register_search_tests () {
+    Test.add_func ("/update/clear_last_filter_stops_search", test_clearing_last_filter_stops_filter_search);
+    Test.add_func ("/update/request_discover", test_request_discover);
     Test.add_func ("/update/search_requested_empty", test_search_requested_empty);
     Test.add_func ("/update/search_requested_blank_with_filter", test_search_requested_blank_with_filter_browses);
     Test.add_func ("/update/search_clear_invalidates_in_flight", test_search_clear_invalidates_in_flight);
